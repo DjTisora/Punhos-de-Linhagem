@@ -173,10 +173,24 @@ input[type=checkbox]{accent-color:var(--red)}
 .pager a{border:2px solid var(--ink);padding:8px 10px;color:var(--ink);text-decoration:none;font:600 14px 'Oswald','Arial Narrow',sans-serif;text-transform:uppercase;min-width:0}
 .pager a small{display:block;color:var(--red);font-size:11px}
 .pager .next{text-align:right}
+#theme{color:#cfc6ba;border-color:#cfc6ba66;font-size:11px;padding:2px 8px}
+#theme:hover{background:#fbf8f1;color:#14110f}
+:root[data-pl="dark"]{--desk:#0b0a09;--paper:#1b1816;--ink:#ece5da;--mu:#a89e92;--ln:#ece5da26;--red:#e2474e;--d-forca:#ff6a60;--d-vel:#6ea4ff;--d-res:#4fcf8a;--d-tec:#f06ab5;--d-sup:#b48af5;color-scheme:dark}
+[data-pl="dark"] :is(.ribbon,.cover,.style-head,.attr .big,.rules th,.ladder b,#toast){background:#322c28;color:#f3ede3}
+[data-pl="dark"] :is(button.red,.bartop .btn.red,#dbtn,.tech header em,.tabs a.on){background:#b4232c;border-color:#b4232c;color:#fff}
+[data-pl="dark"] .sheet{border-color:#ffffff14}
+[data-pl="dark"] :is(.tech>header,.meta li,.lv,.rules tbody tr:nth-child(even) td){background:#ffffff0a}
+[data-pl="dark"] .lv.m,[data-pl="dark"] tr.on td,[data-pl="dark"] .irow.on{background:#e2474e22}
+[data-pl="dark"] .chap a{box-shadow:5px 5px 0 #000}
+[data-pl="dark"] .chap a:hover{box-shadow:5px 5px 0 var(--red)}
+[data-pl="dark"] select option{background:#1b1816;color:#ece5da}
+[data-pl="dark"] #nav{background:#141110}
+@media print{:root[data-pl="dark"]{--paper:#fff;--ink:#171411;--mu:#6b635a;--ln:#1714112e}}
+@media(max-width:420px){#nav{column-gap:12px}.attr{grid-template-columns:60px 1fr}.attr .big small{font-size:9px;letter-spacing:0}}
 </style>
 </head>
 <body>
-<nav id="nav"><b>Punhos de Linhagem</b><a href="#inicio" data-tab="fichas">Fichas</a><a href="#campanhas" data-tab="campanhas">Campanhas</a><a href="#gangue" data-tab="gangue">Gangue</a><a href="#regras" data-tab="regras">Regras</a></nav>
+<nav id="nav"><b>Punhos de Linhagem</b><a href="#inicio" data-tab="fichas">Fichas</a><a href="#campanhas" data-tab="campanhas">Campanhas</a><a href="#gangue" data-tab="gangue">Gangue</a><a href="#regras" data-tab="regras">Regras</a><button type="button" id="theme" data-a="theme">☾ Escuro</button></nav>
 <main id="app"></main>
 <div id="dpanel" hidden><div class="ribbon">Dados</div><div class="row"><button data-a="free" data-v="d4">d4</button><button data-a="free" data-v="d6">d6</button><button data-a="free" data-v="d8">d8</button><button data-a="free" data-v="d10">d10</button><button data-a="free" data-v="d12">d12</button><button data-a="free" data-v="d20">d20</button><button data-a="free" data-v="d100">d100</button></div><div class="row"><input id="expr" class="grow" placeholder="2d6+3" aria-label="Rolagem livre"><button data-a="freego">Rolar</button></div><label class="check"><input type="checkbox" id="auto"> Copiar cada rolagem para colar no Discord</label><ul id="loglist"></ul><div class="row"><button data-a="clearlog">Limpar</button><button data-a="dice">Fechar</button></div></div>
 <div id="manual" hidden><b>Copie o texto abaixo</b><textarea id="manualText" rows="5" aria-label="Texto para copiar"></textarea><button data-a="closemanual">Fechar</button></div>
@@ -602,6 +616,12 @@ function rulesPage(n){n=clamp(Math.floor(+n)||0,0,RULES.length);const c=RULES[n-
 G.goto=d=>$('r-'+d.i)?.scrollIntoView({behavior:'smooth',block:'start'});
 document.addEventListener('input',e=>{if(e.target.id!=='rsearch')return;RQ=e.target.value;if(RQ.trim())$('rbody').innerHTML=rulesFound();else{render();const i=$('rsearch');i.focus()}});
 addEventListener('hashchange',()=>{if(RQ){RQ='';render()}});
+/* ---- tema ---- */
+const THEME='pl-tema';
+function setTheme(t){document.documentElement.setAttribute('data-pl',t);const b=$('theme');b.textContent=t==='dark'?'☀ Claro':'☾ Escuro';b.setAttribute('aria-label',t==='dark'?'Usar tema claro':'Usar tema escuro')}
+G.theme=()=>{const t=document.documentElement.getAttribute('data-pl')==='dark'?'light':'dark';setTheme(t);try{localStorage.setItem(THEME,t)}catch(e){}};
+let T='light';try{T=localStorage.getItem(THEME)==='dark'?'dark':'light'}catch(e){}
+setTheme(T);
 render();
 
 </script>
