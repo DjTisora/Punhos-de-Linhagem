@@ -7,6 +7,7 @@
 <meta name="claude:search" content="Site do RPG Punhos de Linhagem: fichas de lutador, campanhas com visão do mestre, inimigos, iniciativa, gangue e rolagens para usar numa call do Discord.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Source+Sans+3:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Yuji+Syuku&text=%E8%A1%80%E7%B5%B1%E3%81%AE%E6%8B%B3&display=swap">
 <style>/* Layout: folhas de papel empilhadas, como um dossiê de luta impresso */
 :root{--desk:#3a3632;--paper:#fbf8f1;--ink:#171411;--mu:#6b635a;--ln:#1714112e;--red:#a3161f;color-scheme:light}
 *{box-sizing:border-box}
@@ -187,9 +188,23 @@ input[type=checkbox]{accent-color:var(--red)}
 [data-pl="dark"] #nav{background:#141110}
 @media print{:root[data-pl="dark"]{--paper:#fff;--ink:#171411;--mu:#6b635a;--ln:#1714112e}}
 @media(max-width:420px){#nav{column-gap:12px}.attr{grid-template-columns:60px 1fr}.attr .big small{font-size:9px;letter-spacing:0}}
+#kanji{position:fixed;inset:0;z-index:6;pointer-events:none;display:flex;align-items:center;justify-content:center;writing-mode:vertical-rl;font:400 min(21vh,62vw)/1 'Yuji Syuku','Noto Serif JP','Hiragino Mincho ProN','Yu Mincho',serif;color:#c4141f;opacity:.085;user-select:none;white-space:nowrap}
+[data-pl="dark"] #kanji{color:#ff5a62;opacity:.1}
+.idrow{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}
+.idrow>.lines{flex:1 1 260px}
+.photo{display:grid;gap:6px;justify-items:stretch;width:150px;flex:none;margin-inline:auto;text-align:center}
+.pframe{aspect-ratio:3/4;border:3px solid var(--ink);box-shadow:5px 5px 0 var(--red);display:grid;place-content:center;overflow:hidden;color:var(--mu);font:600 12px 'Oswald','Arial Narrow',sans-serif;letter-spacing:.14em;text-transform:uppercase}
+.pframe img{width:100%;height:100%;object-fit:cover}
+.photo label.btn{display:block;cursor:pointer;color:var(--ink);letter-spacing:.1em}
+.photo label.btn:focus-within{outline:2px solid var(--red)}
+.vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+.thumb{width:64px;height:85px;object-fit:cover;border:2px solid var(--ink);margin-bottom:4px}
+@media print{#kanji{display:none}}
+.pframe,.thumb{position:relative;z-index:7;background:var(--paper)}
 </style>
 </head>
 <body>
+<div id="kanji" aria-hidden="true" lang="ja">血統の拳</div>
 <nav id="nav"><b>Punhos de Linhagem</b><a href="#inicio" data-tab="fichas">Fichas</a><a href="#campanhas" data-tab="campanhas">Campanhas</a><a href="#gangue" data-tab="gangue">Gangue</a><a href="#regras" data-tab="regras">Regras</a><button type="button" id="theme" data-a="theme">☾ Escuro</button></nav>
 <main id="app"></main>
 <div id="dpanel" hidden><div class="ribbon">Dados</div><div class="row"><button data-a="free" data-v="d4">d4</button><button data-a="free" data-v="d6">d6</button><button data-a="free" data-v="d8">d8</button><button data-a="free" data-v="d10">d10</button><button data-a="free" data-v="d12">d12</button><button data-a="free" data-v="d20">d20</button><button data-a="free" data-v="d100">d100</button></div><div class="row"><input id="expr" class="grow" placeholder="2d6+3" aria-label="Rolagem livre"><button data-a="freego">Rolar</button></div><label class="check"><input type="checkbox" id="auto"> Copiar cada rolagem para colar no Discord</label><ul id="loglist"></ul><div class="row"><button data-a="clearlog">Limpar</button><button data-a="dice">Fechar</button></div></div>
@@ -238,7 +253,7 @@ const BUY={'Execução':[['Completa',0],['Padrão',5],['Movimento ou Reação',1
 const SLOTS=[['ex','Execução'],['al','Alcance'],['av','Alvo'],['t1','Teste'],['t2','Teste'],['e1','Efeito'],['e2','Efeito'],['e3','Efeito'],['l1','Limitação'],['l2','Limitação']];
 const NAT={'Leitura':['+4 CA; contra-ataca quando o golpe erra','−2 para atacar e esquivar juntos; +2 contra vários'],'Trajetórias':['Alvo tem −4 para reagir','1d6 de dano por turno ligado'],'Síntese':['Funde até 3 técnicas, 1x por turno','Ao fundir 3, sofra 3d6'],'Contragolpe':['1x por rodada evita um ataque e responde com +3D','Não vale se você atacou primeiro'],'Adaptação':['RD 2 por golpe recebido (máx. 12)','Começa sem efeito'],'Presença':['Quem agir contra você testa Disciplina ou perde a reação','Não afeta convicção mais forte'],'Corpo (passiva)':['RD = Físico; desarmado +1 Categoria','Sem complementos',1],'Refinamento (passiva)':['Arma ou técnica ignora RD, alcance 9 m','Sem complementos; 1 na Luta acerta você',1],'Folha em Branco':['Desliga os Caminhos de todos','Só com o mestre; sem complementos',1],'Antecipação':['Ataca antes; o golpe dele sofre −4','Se errar, fica Desprevenido'],'Distância':['Ataque grátis em quem entra no alcance','Agarrado, −4 nos ataques'],'Ponto Fraco':['Observando: +1D e ignora RD','Um alvo por vez'],'Fera':['1 ataque extra e +2 CA','Sem técnicas que gastam F'],'Pressão':['+1 por acerto no mesmo alvo (máx. +5)','2 erros ou recuar zeram'],'Evolução':['+1 ataque e CA por turno (máx. +4)','Desligar zera'],'Missão':['+2 para cumprir o objetivo; recupera metade do F','−2 no resto'],'Espetáculo':['RD Físico +3; +1D por golpe sofrido (máx. 3D)','Não pode Esquivar'],'Instinto de Abate':['1º ataque pega Desprevenido; age a 0 PV','Não recua nem desliga']};
 const COMP=['+1 passo em um atributo','Dano +2 Categorias','Funde duas técnicas numa ação','1 reação e 1 ataque extra','Imune a uma condição','Técnica assinatura +4D (1x por luta)','Aliados +2 nos testes','1º acerto ignora RD e reação','+2 na CA','RD +3','+9 m e ignora terreno difícil','Alcance +3 m','Crítico com pares de 4+','Crítico atordoa','Reações +2 no teste e +1D','Age primeiro; +2 em quem não agiu','Refaz 1 teste por luta','Recupera 3d8 PV (1x por luta)','Caminho −1 F e desgaste atrasado'];
-const blank=()=>({v:1,name:'',copy:{},buy:{},player:'',gang:'',lv:1,fam:'Nenhuma',style:'Boxe',p1:'',p2:'',s1:'',s2:'',sforce:'',atr:{'Físico':1,'Técnica':1,'Mente':1,'Espírito':1},sk:{},pvL:0,fL:0,cat:0,pt:0,bsk:0,oth:0,cpv:0,cf:0,tec:{},free:{},dom:{},uni:[{},{},{}],marks:0,conv:'',mom:0,luta:0,est:'Nenhum',nat:'',comp:['','','',''],notes:''});
+const blank=()=>({v:1,name:'',photo:'',copy:{},buy:{},player:'',gang:'',lv:1,fam:'Nenhuma',style:'Boxe',p1:'',p2:'',s1:'',s2:'',sforce:'',atr:{'Físico':1,'Técnica':1,'Mente':1,'Espírito':1},sk:{},pvL:0,fL:0,cat:0,pt:0,bsk:0,oth:0,cpv:0,cf:0,tec:{},free:{},dom:{},uni:[{},{},{}],marks:0,conv:'',mom:0,luta:0,est:'Nenhum',nat:'',comp:['','','',''],notes:''});
 function calc(){
  const c={},L=+S.lv||1;
  c.pot=S.p1===''?0:S.fam==='Park'?Math.min(20,Math.max(+S.p1,+S.p2||0)+8):+S.p1;
@@ -332,7 +347,7 @@ const dots=(path,cur,list,label,cls='')=>`<span class="dots" role="group" aria-l
 
 function vital(n,cur,max,key,cls){return `<div class="vital ${cls}"><div class="ribbon">${n}</div><div class="big v">${cur} <em>/ ${max}</em></div><div class="track ${cls}"><i style="width:${clamp(cur/max*100,0,100)}%"></i></div><div class="row noprint">${[-5,-1,1,5].map(d=>`<button id="v-${key}${d}" data-a="${key}" data-d="${d}">${d>0?'+':'−'}${Math.abs(d)}</button>`).join('')}</div></div>`}
 function page1(pv,fo){const c=C;return `<section class="sheet">${mast('Ficha do lutador','Potencial',v(c.potN))}
-<div class="lines">${field('Nome','name')}${field('Jogador','player')}${field('Gangue','gang')}${field('Nível','lv','number','min="1" max="20"')}${pickF('Família','fam',Object.keys(FAM))}${pickF('Estilo de luta','style',[...Object.keys(TEC),'Cópia'])}${field('d20 de Potencial','p1','number','min="1" max="20"')}${S.fam==='Park'?field('2º d20 (Park)','p2','number','min="1" max="20"'):''}${field('d100 de Singularidade','s1','number','min="1" max="100"')}${c.pot===20?field('2º d100','s2','number','min="1" max="100"'):''}${pickF('Singularidade do mestre','sforce',[['','—'],...SING.map(x=>x[1])])}</div>
+<div class="idrow">${photoBox()}<div class="lines">${field('Nome','name')}${field('Jogador','player')}${field('Gangue','gang')}${field('Nível','lv','number','min="1" max="20"')}${pickF('Família','fam',Object.keys(FAM))}${pickF('Estilo de luta','style',[...Object.keys(TEC),'Cópia'])}${field('d20 de Potencial','p1','number','min="1" max="20"')}${S.fam==='Park'?field('2º d20 (Park)','p2','number','min="1" max="20"'):''}${field('d100 de Singularidade','s1','number','min="1" max="100"')}${c.pot===20?field('2º d100','s2','number','min="1" max="100"'):''}${pickF('Singularidade do mestre','sforce',[['','—'],...SING.map(x=>x[1])])}</div></div>
 <div class="row noprint"><button data-a="rpot">Rolar Potencial</button><button data-a="rsing">Rolar Singularidade</button></div>
 <div class="two"><div class="frame"><h3>Família</h3><p class="note v">${FAM[S.fam]}</p></div><div class="frame"><h3>${v(c.sn)}</h3><p class="note v">${c.sing[2]}</p></div></div>
 <div class="two">${vital('Pontos de Vida',pv,c.pv,'pv','pv')}${vital('Fôlego',fo,c.fo,'fo','f')}</div>
@@ -492,6 +507,7 @@ function clean(o){const b=PLpc.blank(),s=Object.assign(b,o||{});
  if(!/^[a-z0-9]{1,30}$/.test(s.id||''))s.id=uid();
  if(!Object.hasOwn(FAMS,s.fam))s.fam='Nenhuma';if(s.style!=='Cópia'&&!Object.hasOwn(TEC,s.style))s.style='Boxe';
  if(!SINGS.includes(s.sforce))s.sforce='';
+ s.photo=/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(s.photo)?s.photo:'';
  for(const k of ['name','player','gang','conv','nat','est','notes'])s[k]=String(s[k]??'');
  for(const k of ['lv','pvL','fL','cat','pt','bsk','oth','cpv','cf','marks','mom','luta'])s[k]=num(s[k]);s.lv=clamp(s.lv,1,20);
  for(const k of ['p1','p2','s1','s2'])s[k]=s[k]===''?'':num(s[k]);
@@ -504,7 +520,7 @@ function clean(o){const b=PLpc.blank(),s=Object.assign(b,o||{});
 let ROOT;
 try{ROOT=Object.assign(emptyRoot(),JSON.parse(localStorage.getItem(KEY2))||{})}catch(e){ROOT=emptyRoot()}
 ROOT.chars=ROOT.chars.map(clean);
-const persist=()=>{try{localStorage.setItem(KEY2,JSON.stringify(ROOT))}catch(e){}};
+const persist=()=>{try{localStorage.setItem(KEY2,JSON.stringify(ROOT))}catch(e){toast('Não deu para salvar: falta espaço no navegador. Remova fotos ou exporte uma cópia.')}};
 function addLog(t){ROOT.log.unshift(t);ROOT.log=ROOT.log.slice(0,40);persist();drawDice()}
 function copy(text,msg){const manual=()=>{$('manual').hidden=false;const t=$('manualText');t.value=text;t.focus();t.select()};
  if(!navigator.clipboard)return manual();navigator.clipboard.writeText(text).then(()=>toast(msg||'Copiado. Cole no Discord.'),manual)}
@@ -514,13 +530,13 @@ test=function(label,dice,mod=0){const r=dice.flatMap(roll),n=r.filter(x=>typeof 
  addLog(line);toast(line);if(ROOT.auto)copy('🎲 '+line,'Rolado e copiado: '+total+(tag||''));return{total}};
 const b64=s=>btoa(String.fromCharCode(...new TextEncoder().encode(s)));
 const unb64=s=>new TextDecoder().decode(Uint8Array.from(atob(s),c=>c.charCodeAt(0)));
-const code=ch=>'PL1:'+b64(JSON.stringify(ch,(k,x)=>x===''&&!['p1','p2','s1','s2'].includes(k)?undefined:x));
+const code=ch=>'PL1:'+b64(JSON.stringify(ch,(k,x)=>k==='photo'?undefined:x===''&&!['p1','p2','s1','s2'].includes(k)?undefined:x));
 function parseChar(text){try{const m=String(text).match(/PL1:([A-Za-z0-9+\/=\s]+)/),o=JSON.parse(m?unb64(m[1].replace(/\s/g,'')):String(text).trim());return o&&o.v===1&&o.fam?clean(o):null}catch(e){return null}}
 /* ---- telas ---- */
 let WHO='',CUR={act:{}},VIEW='';
 const link=(h,t,cls='btn')=>`<a class="${cls}" href="#${h}">${t}</a>`;
 function stats(ch){const keep=S;S=ch;const c=PLpc.calc();c.per=c.sk('Percepção');S=keep;return c}
-function home(){S=ROOT;const cards=ROOT.chars.map(ch=>{const c=stats(ch),pv=clamp(c.pv-ch.pvL,0,c.pv);return `<a class="frame pick" href="#ficha-${ch.id}"><h3>${esc(ch.name)||'Sem nome'}</h3><span class="note">Nível ${c.L} · ${esc(ch.style)}${ch.fam!=='Nenhuma'?' · '+esc(ch.fam):''}</span><span class="note">PV ${pv}/${c.pv} · CA ${c.ca}</span></a>`}).join('');
+function home(){S=ROOT;const cards=ROOT.chars.map(ch=>{const c=stats(ch),pv=clamp(c.pv-ch.pvL,0,c.pv);return `<a class="frame pick" href="#ficha-${ch.id}">${thumb(ch)}<h3>${esc(ch.name)||'Sem nome'}</h3><span class="note">Nível ${c.L} · ${esc(ch.style)}${ch.fam!=='Nenhuma'?' · '+esc(ch.fam):''}</span><span class="note">PV ${pv}/${c.pv} · CA ${c.ca}</span></a>`}).join('');
  return `<section class="sheet">${mast('Lutadores','',"")}<div class="cards">${cards||'<p class="note">Nenhuma ficha ainda.</p>'}</div>
  <div class="row"><button class="red" data-a="newchar">+ Nova ficha</button></div>
  <label>Trazer uma ficha por código<textarea id="codein" rows="2" placeholder="PL1:..."></textarea></label><div class="row"><button data-a="impchar">Importar ficha</button></div></section>
@@ -540,7 +556,7 @@ function initBlock(k){const rows=order(k).map(({e,i})=>{const w=who(k,e),on=k.tu
  <div class="row"><input id="extra" class="grow" placeholder="Nome extra (NPC, armadilha…)" aria-label="Nome extra"><button data-a="iadd">Adicionar</button></div></section>`}
 function party(k){const cards=k.party.map(ch=>{const c=stats(ch),pv=clamp(c.pv-ch.pvL,0,c.pv),fo=clamp(c.fo-ch.fL,0,c.fo),doms=Object.keys(ch.dom).filter(n=>ch.dom[n]?.on==='Sim');
  const hp=(n,cur,max,a,cls)=>`<div><div class="row" style="justify-content:space-between"><b class="cap">${n} ${cur}/${max}</b><span class="row">${[-5,-1,1,5].map(d=>`<button id="${a}-${ch.id}${d}" data-a="${a}" data-id="${ch.id}" data-d="${d}">${d>0?'+':'−'}${Math.abs(d)}</button>`).join('')}</span></div><div class="track ${cls}"><i style="width:${max?cur/max*100:0}%"></i></div></div>`;
- return `<article class="frame"><div class="ribbon">${esc(ch.name)||'Sem nome'}<span>${esc(ch.player)}</span></div><p class="note">Nível ${c.L} · ${esc(ch.style)}${ch.fam!=='Nenhuma'?' · '+esc(ch.fam):''}${c.sn!=='Nenhuma'?' · '+c.sn:''}</p>${hp('PV',pv,c.pv,'ppv','pv')}${hp('Fôlego',fo,c.fo,'pfo','f')}<div class="boxes">${[['CA',c.ca],['Esquiva',c.esq],['Bloqueio',c.blo],['RD',c.rd],['Dano',c.dmg],['Percepção',DICE[c.per]]].map(([l,x])=>box(l,x)).join('')}</div>${doms.length?`<p class="note">Domínios ativos: ${doms.map(esc).join(', ')}</p>`:''}${c.atrU>c.atrM||c.skU>c.skM||c.ptF<0?'<p class="warn">Ficha acima do limite de passos ou de PT.</p>':''}<div class="row">${link(`membro-${k.id}-${ch.id}`,'Abrir ficha')}<button data-a="prm" data-id="${ch.id}">Remover</button></div></article>`}).join('');
+ return `<article class="frame"><div class="ribbon">${esc(ch.name)||'Sem nome'}<span>${esc(ch.player)}</span></div>${thumb(ch)}<p class="note">Nível ${c.L} · ${esc(ch.style)}${ch.fam!=='Nenhuma'?' · '+esc(ch.fam):''}${c.sn!=='Nenhuma'?' · '+c.sn:''}</p>${hp('PV',pv,c.pv,'ppv','pv')}${hp('Fôlego',fo,c.fo,'pfo','f')}<div class="boxes">${[['CA',c.ca],['Esquiva',c.esq],['Bloqueio',c.blo],['RD',c.rd],['Dano',c.dmg],['Percepção',DICE[c.per]]].map(([l,x])=>box(l,x)).join('')}</div>${doms.length?`<p class="note">Domínios ativos: ${doms.map(esc).join(', ')}</p>`:''}${c.atrU>c.atrM||c.skU>c.skM||c.ptF<0?'<p class="warn">Ficha acima do limite de passos ou de PT.</p>':''}<div class="row">${link(`membro-${k.id}-${ch.id}`,'Abrir ficha')}<button data-a="prm" data-id="${ch.id}">Remover</button></div></article>`}).join('');
  return `<section class="sheet"><div class="ribbon">Jogadores</div><div class="cards">${cards||'<p class="note">Peça o código da ficha a cada jogador e cole abaixo.</p>'}</div><label>Código da ficha<textarea id="codein" rows="2" placeholder="PL1:..."></textarea></label><div class="row"><button class="red" data-a="padd">Adicionar ou atualizar</button></div></section>`}
 function campPage(k){S=k;WHO='';CUR={act:PLnpc.act};
  return `<div class="bartop noprint">${link('campanhas','← Campanhas')}<button class="btn" data-a="delcamp">Excluir campanha</button></div>
@@ -561,7 +577,7 @@ function render(){const f=document.activeElement?.id,y=scrollY,open=[...document
  open.forEach(i=>{const d=$(i);if(d)d.open=true});if(!changed){for(const id in keep)if($(id))$(id).value=keep[id];if(f)$(f)?.focus({preventScroll:true});scrollTo(0,y)}else scrollTo(0,0);drawDice()}
 function save(){persist();render()}
 const camp=()=>ROOT.camps.find(x=>x.id===location.hash.slice(1).split('-')[1]);
-function upsert(list,ch){const i=list.findIndex(x=>x.id===ch.id);if(i>=0)list[i]=ch;else list.push(ch);return i>=0}
+function upsert(list,ch){const i=list.findIndex(x=>x.id===ch.id);if(i>=0){if(!ch.photo)ch.photo=list[i].photo;list[i]=ch}else list.push(ch);return i>=0}
 const G={
  newchar:()=>{const c=clean({});ROOT.chars.push(c);persist();location.hash='ficha-'+c.id},
  impchar:()=>{const c=parseChar($('codein').value);if(!c)return toast('Código inválido. Cole o código completo, começando com PL1:');const had=upsert(ROOT.chars,c);$('codein').value='';save();toast(had?'Ficha atualizada':'Ficha importada')},
@@ -616,6 +632,13 @@ function rulesPage(n){n=clamp(Math.floor(+n)||0,0,RULES.length);const c=RULES[n-
 G.goto=d=>$('r-'+d.i)?.scrollIntoView({behavior:'smooth',block:'start'});
 document.addEventListener('input',e=>{if(e.target.id!=='rsearch')return;RQ=e.target.value;if(RQ.trim())$('rbody').innerHTML=rulesFound();else{render();const i=$('rsearch');i.focus()}});
 addEventListener('hashchange',()=>{if(RQ){RQ='';render()}});
+/* ---- foto ---- */
+const thumb=ch=>ch.photo?`<img class="thumb" src="${ch.photo}" alt="Foto de ${esc(ch.name)||'personagem'}">`:'';
+function photoBox(){return `<div class="photo"><div class="pframe">${S.photo?`<img src="${S.photo}" alt="Foto do personagem">`:'<span>Sem foto</span>'}</div><label class="btn noprint">${S.photo?'Trocar foto':'Colocar foto'}<input type="file" id="photo" accept="image/*" class="vh"></label>${S.photo?'<button type="button" class="noprint" data-a="delphoto">Remover foto</button>':''}</div>`}
+G.delphoto=(d,t)=>twice(t,()=>{S.photo='';save()});
+document.addEventListener('change',e=>{if(e.target.id!=='photo')return;const file=e.target.files?.[0];if(!file)return;const target=S,url=URL.createObjectURL(file),img=new Image();
+ img.onload=()=>{const W=300,H=400,c=document.createElement('canvas');c.width=W;c.height=H;const k=Math.max(W/img.width,H/img.height),x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,H);x.drawImage(img,(W-img.width*k)/2,(H-img.height*k)/2,img.width*k,img.height*k);URL.revokeObjectURL(url);target.photo=c.toDataURL('image/jpeg',.82);save();toast('Foto adicionada')};
+ img.onerror=()=>{URL.revokeObjectURL(url);toast('Não consegui abrir essa imagem. Tente uma foto JPG ou PNG.')};img.src=url});
 /* ---- tema ---- */
 const THEME='pl-tema';
 function setTheme(t){document.documentElement.setAttribute('data-pl',t);const b=$('theme');b.textContent=t==='dark'?'☀ Claro':'☾ Escuro';b.setAttribute('aria-label',t==='dark'?'Usar tema claro':'Usar tema escuro')}
