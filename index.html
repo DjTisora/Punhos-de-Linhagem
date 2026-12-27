@@ -201,6 +201,7 @@ input[type=checkbox]{accent-color:var(--red)}
 .thumb{width:64px;height:85px;object-fit:cover;border:2px solid var(--ink);margin-bottom:4px}
 @media print{#kanji{display:none}}
 .pframe,.thumb{position:relative;z-index:7;background:var(--paper)}
+.code{font:700 1.3rem ui-monospace,monospace;letter-spacing:.08em;user-select:all;overflow-wrap:anywhere;margin:6px 0}
 </style>
 </head>
 <body>
@@ -520,7 +521,7 @@ function clean(o){const b=PLpc.blank(),s=Object.assign(b,o||{});
 let ROOT;
 try{ROOT=Object.assign(emptyRoot(),JSON.parse(localStorage.getItem(KEY2))||{})}catch(e){ROOT=emptyRoot()}
 ROOT.chars=ROOT.chars.map(clean);
-const persist=()=>{try{localStorage.setItem(KEY2,JSON.stringify(ROOT))}catch(e){toast('Não deu para salvar: falta espaço no navegador. Remova fotos ou exporte uma cópia.')}};
+let persist=()=>{try{localStorage.setItem(KEY2,JSON.stringify(ROOT))}catch(e){toast('Não deu para salvar: falta espaço no navegador. Remova fotos ou exporte uma cópia.')}};
 function addLog(t){ROOT.log.unshift(t);ROOT.log=ROOT.log.slice(0,40);persist();drawDice()}
 function copy(text,msg){const manual=()=>{$('manual').hidden=false;const t=$('manualText');t.value=text;t.focus();t.select()};
  if(!navigator.clipboard)return manual();navigator.clipboard.writeText(text).then(()=>toast(msg||'Copiado. Cole no Discord.'),manual)}
@@ -540,11 +541,11 @@ function home(){S=ROOT;const cards=ROOT.chars.map(ch=>{const c=stats(ch),pv=clam
  return `<section class="sheet">${mast('Lutadores','',"")}<div class="cards">${cards||'<p class="note">Nenhuma ficha ainda.</p>'}</div>
  <div class="row"><button class="red" data-a="newchar">+ Nova ficha</button></div>
  <label>Trazer uma ficha por código<textarea id="codein" rows="2" placeholder="PL1:..."></textarea></label><div class="row"><button data-a="impchar">Importar ficha</button></div></section>
- <section class="sheet"><div class="ribbon">Como jogar pelo Discord</div><ol class="how"><li><b>Jogador:</b> cria a ficha aqui e usa "Copiar código para o mestre".</li><li><b>Mestre:</b> em Campanhas, cola o código. Colar de novo atualiza a ficha.</li><li><b>Rolagens:</b> abra "Dados" e marque a cópia automática: é só colar no chat.</li></ol><p class="note">Cada navegador guarda os próprios dados; nada é sincronizado sozinho.</p>
+ <section class="sheet"><div class="ribbon">Como jogar pelo Discord</div><ol class="how"><li><b>Mestre:</b> em Campanhas, cria a campanha, toca em "Ativar campanha online" e manda o código no Discord.</li><li><b>Jogador:</b> cria a ficha aqui, vai em Campanhas, cola o código e entra. A ficha atualiza ao vivo.</li><li><b>Rolagens:</b> abra "Dados" e marque a cópia automática: é só colar no chat.</li></ol><p class="note">Só as campanhas online são sincronizadas. O resto fica apenas neste navegador.</p>
  <div class="ribbon">Cópia de segurança</div><textarea id="io" rows="2" aria-label="Texto de backup"></textarea><div class="row"><button data-a="expall">Exportar tudo</button><button data-a="impall">Importar o texto colado</button></div></section>`}
 function charPage(ch,camp){S=ch;WHO=ch.name||'Lutador';CUR={act:PLpc.act};
  return `<div class="bartop noprint">${camp?link('campanha-'+camp.id,'← Campanha'):link('inicio','← Lutadores')}<button class="btn red" data-a="sendcode">Copiar código para o mestre</button>${camp?'':`<button class="btn" data-a="delchar" data-id="${ch.id}">Excluir ficha</button>`}</div>${PLpc.html()}`}
-function camps(){S=ROOT;return `<section class="sheet">${mast('Campanhas','',"")}<p class="note">Área do mestre: fichas dos jogadores, inimigos e iniciativa.</p><div class="cards">${ROOT.camps.map(c=>`<a class="frame pick" href="#campanha-${c.id}"><h3>${esc(c.name)||'Sem nome'}</h3><span class="note">jogadores: ${c.party.length} · inimigos: ${c.list.length} · rodada ${c.round}</span></a>`).join('')||'<p class="note">Nenhuma campanha ainda.</p>'}</div>
+function camps(){S=ROOT;return `<section class="sheet">${mast('Campanhas','',"")}<p class="note">Área do mestre: fichas dos jogadores, inimigos e iniciativa.</p><div class="cards">${ROOT.camps.map(c=>`<a class="frame pick" href="#campanha-${c.id}"><h3>${esc(c.name)||'Sem nome'}</h3><span class="note">${c.code?(c.role==='player'?'online, jogador · ':'online, mestre · '):''}jogadores: ${c.party.length}${c.role==='player'?'':' · inimigos: '+c.list.length} · rodada ${c.round}</span></a>`).join('')||'<p class="note">Nenhuma campanha ainda.</p>'}</div>
  <label>Nome da campanha<input id="campname"></label><div class="row"><button class="red" data-a="newcamp">+ Nova campanha</button></div></section>`}
 function order(k){return k.init.map((e,i)=>({e,i})).sort((a,b)=>num(b.e.v,-1)-num(a.e.v,-1))}
 function who(k,e){if(e.k==='pc'){const ch=k.party.find(x=>x.id===e.ref);if(!ch)return{name:'(removido)'};const c=stats(ch);return{name:ch.name||'Lutador',pv:clamp(c.pv-ch.pvL,0,c.pv),max:c.pv,tag:'Jogador'}}
@@ -571,7 +572,7 @@ function route(){const h=location.hash.slice(1),[r,a,b]=h.split('-');WHO='';CUR=
  if(r==='regras'){S=ROOT;return['regras',rulesPage(a)]}
  return['fichas',home()]}
 function drawDice(){const l=$('loglist');if(!l)return;l.innerHTML=ROOT.log.map((t,i)=>`<li><span>${esc(t)}</span><button data-a="copylog" data-i="${i}">Copiar</button></li>`).join('')||'<li class="note">As rolagens aparecem aqui.</li>';$('auto').checked=ROOT.auto}
-function render(){const f=document.activeElement?.id,y=scrollY,open=[...document.querySelectorAll('details[open]')].map(d=>d.id),keep={};for(const id of ['codein','extra','campname'])if($(id))keep[id]=$(id).value;
+function render(){const f=document.activeElement?.id,y=scrollY,open=[...document.querySelectorAll('details[open]')].map(d=>d.id),keep={};for(const id of ['codein','extra','campname','joincode','joinchar'])if($(id))keep[id]=$(id).value;
  const [tab,html]=route(),changed=VIEW!==location.hash;VIEW=location.hash;$('app').innerHTML=html;
  document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.tab===tab));
  open.forEach(i=>{const d=$(i);if(d)d.open=true});if(!changed){for(const id in keep)if($(id))$(id).value=keep[id];if(f)$(f)?.focus({preventScroll:true});scrollTo(0,y)}else scrollTo(0,0);drawDice()}
@@ -639,6 +640,112 @@ G.delphoto=(d,t)=>twice(t,()=>{S.photo='';save()});
 document.addEventListener('change',e=>{if(e.target.id!=='photo')return;const file=e.target.files?.[0];if(!file)return;const target=S,url=URL.createObjectURL(file),img=new Image();
  img.onload=()=>{const W=300,H=400,c=document.createElement('canvas');c.width=W;c.height=H;const k=Math.max(W/img.width,H/img.height),x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,H);x.drawImage(img,(W-img.width*k)/2,(H-img.height*k)/2,img.width*k,img.height*k);URL.revokeObjectURL(url);target.photo=c.toDataURL('image/jpeg',.82);save();toast('Foto adicionada')};
  img.onerror=()=>{URL.revokeObjectURL(url);toast('Não consegui abrir essa imagem. Tente uma foto JPG ou PNG.')};img.src=url});
+/* ---- online (Firebase Realtime Database) ---- */
+const DB=window.PL_DB||'https://punhos-de-linhagem-default-rtdb.firebaseio.com';
+const ONLINE=!!window.PL_DB||location.hostname.endsWith('github.io');
+const SITE='https://djtisora.github.io/Punhos-de-Linhagem/';
+const LIVE={},KEYOK=/^[A-Za-z0-9-]{1,40}$/;
+const newCode=()=>[...crypto.getRandomValues(new Uint8Array(16))].map(n=>'abcdefghjkmnpqrstuvwxyz23456789'[n%31]).join('');
+const curl=(c,p)=>`${DB}/campanhas/${c}${p?'/'+p:''}.json`;
+const ser=JSON.stringify;
+const isGm=k=>k.role!=='player';
+function flat(k){const o={};
+ if(isGm(k)){o.nome=ser(k.name);k.party.forEach(c=>o['party/'+c.id]=ser(c));k.list.forEach(n=>o['npc/'+n.id]=ser(n));k.init.forEach(e=>o['ini/'+e.id]=ser(e));o.turno=ser({round:k.round,turn:k.turn})}
+ else ROOT.chars.forEach(c=>{if(k.mine.includes(c.id))o['party/'+c.id]=ser(c)});
+ return o}
+const safeStr=x=>String(x??'').replace(/[<>"'&]/g,'').slice(0,200);
+function inPlace(list,obj){const t=list.find(x=>x.id===obj.id);if(!t){list.push(obj);return obj}for(const p of Object.keys(t))delete t[p];return Object.assign(t,obj)}
+const drop=(list,id)=>{const i=list.findIndex(x=>x.id===id);if(i>=0)list.splice(i,1)};
+/* aplica um valor vindo do banco e devolve a versão local serializada (ou null se inválido) */
+function put(k,key,str){let v;try{v=JSON.parse(str)}catch(e){return null}
+ const [kind,id]=key.split('/');
+ if(kind==='nome'){k.name=safeStr(v);return ser(k.name)}
+ if(!v||typeof v!=='object')return null;
+ if(kind==='turno'){k.round=Math.max(1,num(v.round,1));k.turn=KEYOK.test(v.turn||'')?v.turn:'';return ser({round:k.round,turn:k.turn})}
+ if(!KEYOK.test(id))return null;
+ if(kind==='party'){const c=clean(v);if(c.id!==id)return null;const t=inPlace(k.party,c);if(k.mine?.includes(id))inPlace(ROOT.chars,clean(JSON.parse(ser(t))));return ser(t)}
+ if(kind==='npc'){for(const p in v)if(typeof v[p]==='string')v[p]=safeStr(v[p]);v.id=id;v.lv=clamp(num(v.lv,1),1,20);v.pvL=num(v.pvL);v.fL=num(v.fL);try{PLnpc.calc(v)}catch(e){return null}return ser(inPlace(k.list,v))}
+ if(kind==='ini'){const e={id,k:['pc','npc'].includes(v.k)?v.k:'x',v:v.v===''?'':num(v.v)};if(e.k==='x')e.name=safeStr(v.name);else e.ref=KEYOK.test(v.ref||'')?v.ref:'';return ser(inPlace(k.init,e))}
+ return null}
+function remove(k,key){const [kind,id]=key.split('/');
+ if(kind==='party'){drop(k.party,id);if(k.mine)k.mine=k.mine.filter(x=>x!==id)}
+ if(kind==='npc')drop(k.list,id);if(kind==='ini')drop(k.init,id)}
+function merge(k){const L=LIVE[k.code];if(!L||!L.ready)return;
+ const t=L.tree||{},R={};
+ if(typeof t.nome==='string')R.nome=t.nome;if(typeof t.turno==='string')R.turno=t.turno;
+ for(const g of ['party','npc','ini'])for(const id in t[g]||{})if(typeof t[g][id]==='string')R[g+'/'+id]=t[g][id];
+ if(!R.nome&&k.base.nome){if(isGm(k))k.base={};else{k.dead=true;return}}
+ if(!isGm(k))k.dead=!R.nome;
+ const local=flat(k);
+ for(const key of new Set([...Object.keys(R),...Object.keys(k.base),...Object.keys(local)])){
+  const l=local[key],b=k.base[key],r=R[key],mine=key.startsWith('party/')&&k.mine?.includes(key.slice(6));
+  const owns=isGm(k)||mine;
+  if(owns&&l!==b){if(r===l){if(l===undefined)delete k.base[key];else k.base[key]=l;continue}
+   if(!(mine&&!isGm(k)&&r===undefined&&b!==undefined))continue}
+  if(r===undefined){if(b!==undefined||!owns)remove(k,key);delete k.base[key];continue}
+  const s=put(k,key,r);if(s!==null)k.base[key]=s}
+ if(!isGm(k))for(const c of [...k.party])if(!R['party/'+c.id]&&!k.mine.includes(c.id))drop(k.party,c.id)}
+let syncT,redraw=false;
+const busy=()=>{const a=document.activeElement;return !!a&&$('app').contains(a)&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&!['checkbox','file'].includes(a.type)};
+function refresh(){if(busy()){redraw=true;status();return}redraw=false;render()}
+document.addEventListener('focusout',()=>setTimeout(()=>{if(redraw&&!busy())refresh()},50));
+function incoming(k,ev,type){const L=LIVE[k.code];if(!L)return;let m;try{m=JSON.parse(ev.data)}catch(e){return}
+ const parts=m.path.split('/').filter(Boolean),write=(path,val)=>{if(!path.length){L.tree=val||{};return}let a=L.tree;const last=path.pop();for(const x of path)a=a[x]&&typeof a[x]==='object'?a[x]:(a[x]={});if(val===null)delete a[last];else a[last]=val};
+ if(type==='patch')for(const p in m.data)write([...parts,...p.split('/')],m.data[p]);else write(parts,m.data);
+ L.ready=true;L.on=true;
+ clearTimeout(L.t);L.t=setTimeout(()=>{if(!ROOT.camps.includes(k))return;merge(k);persist();refresh()},60)}
+function connect(k){if(!ONLINE||!k.code||LIVE[k.code])return;k.base??={};
+ const L=LIVE[k.code]={k,tree:{},ready:false,on:false,sending:{},es:new EventSource(curl(k.code))};
+ L.es.addEventListener('put',e=>incoming(k,e,'put'));L.es.addEventListener('patch',e=>incoming(k,e,'patch'));
+ L.es.onopen=()=>{L.on=true;status()};L.es.onerror=()=>{L.on=false;status()}}
+function disconnect(code){LIVE[code]?.es.close();delete LIVE[code]}
+function push(){for(const k of ROOT.camps){if(k.code&&LIVE[k.code]&&LIVE[k.code].k!==k)disconnect(k.code);if(k.code)connect(k); /* reconecta após importar backup */
+ const L=k.code&&LIVE[k.code];if(!L||!L.ready||k.dead)continue;
+ const local=flat(k),keys=new Set([...Object.keys(local),...Object.keys(k.base)]);
+ for(const key of keys){const l=local[key];if(!isGm(k)&&!(key.startsWith('party/')&&k.mine.includes(key.slice(6))))continue; /* jogador só escreve a própria ficha */
+  if(l===k.base[key]||L.sending[key])continue;L.sending[key]=true;
+  fetch(curl(k.code,key),l===undefined?{method:'DELETE'}:{method:'PUT',body:ser(l)}).then(r=>{if(!r.ok)throw r.status;
+   if(l===undefined){delete k.base[key];if(key.startsWith('party/')&&k.mine){k.mine=k.mine.filter(x=>x!==key.slice(6));drop(k.party,key.slice(6))}}else k.base[key]=l;
+   const [g,id]=key.split('/');if(!id){if(l===undefined)delete L.tree[g];else L.tree[g]=l}else{L.tree[g]??={};if(l===undefined)delete L.tree[g][id];else{L.tree[g][id]=l;if(g==='party'&&!isGm(k))put(k,key,l)}}
+   L.err=false;delete L.sending[key];persist()}).catch(()=>{L.err=true;delete L.sending[key];status();clearTimeout(L.r);L.r=setTimeout(push,5000)})}}
+ status()}
+const localPersist=persist;
+persist=()=>{localPersist();clearTimeout(syncT);syncT=setTimeout(push,150)};
+function statusText(k){const L=LIVE[k.code];if(k.dead)return'Campanha encerrada ou código não existe mais.';if(!L||!L.ready)return'Conectando…';if(!L.on||L.err)return'Sem conexão. As mudanças serão enviadas quando voltar.';return Object.keys(L.sending).length?'Enviando…':'Ao vivo: tudo sincronizado.'}
+function status(){const e=$('netst');if(!e)return;const k=camp();if(k?.code){const s=statusText(k);if(e.textContent!==s)e.textContent=s}}
+function onlineBox(k){if(!ONLINE)return `<section class="sheet"><div class="ribbon">Jogar online</div><p class="note">A sincronização só funciona no site publicado: <a href="${SITE}">abrir o site</a>.</p></section>`;
+ if(!k.code)return `<section class="sheet"><div class="ribbon">Jogar online</div><p class="note">Ative para os jogadores entrarem com um código e as fichas atualizarem ao vivo.</p><div class="row"><button class="red" data-a="golive">Ativar campanha online</button></div></section>`;
+ return `<section class="sheet"><div class="ribbon">Jogar online</div><p class="note">Mande este código aos jogadores. Quem tiver o código vê e altera a campanha.</p><p class="code">${esc(k.code)}</p><div class="row"><button class="red" data-a="copycode">Copiar código</button></div><p class="note" id="netst" role="status">${esc(statusText(k))}</p></section>`}
+function playerPage(k){S=ROOT;const mine=ROOT.chars.filter(c=>k.mine.includes(c.id)),others=k.party.filter(c=>!k.mine.includes(c.id));
+ const card=(ch,own)=>{const c=stats(ch),pv=clamp(c.pv-ch.pvL,0,c.pv),fo=clamp(c.fo-ch.fL,0,c.fo);return `<article class="frame"><div class="ribbon">${esc(ch.name)||'Sem nome'}<span>${esc(ch.player)}</span></div>${thumb(ch)}<p class="note">Nível ${c.L} · ${esc(ch.style)}${ch.fam!=='Nenhuma'?' · '+esc(ch.fam):''}</p><p class="note"><b>PV ${pv}/${c.pv}</b> · Fôlego ${fo}/${c.fo} · CA ${c.ca}</p><div class="row">${own?link('ficha-'+ch.id,'Abrir minha ficha'):`<button data-a="claim" data-id="${ch.id}">Esta ficha é minha</button>`}</div></article>`};
+ const rows=order(k).map(({e})=>{const w=who(k,e),on=k.turn===e.id;return `<div class="irow ${on?'on':''} ${w.pv===0?'down':''}"><span class="mark">${on?'▶':''}</span><div class="nm"><b>${esc(w.name)}</b><span class="note">${w.tag||''}${e.k==='pc'&&w.max?' · PV '+w.pv+'/'+w.max:w.pv===0?' · caído':''}</span></div><b>${e.v===''?'—':esc(e.v)}</b></div>`}).join('');
+ const free=ROOT.chars.filter(c=>!k.mine.includes(c.id));
+ return `<div class="bartop noprint">${link('campanhas','← Campanhas')}<button class="btn" data-a="leave">Sair da campanha</button></div>
+ <section class="sheet"><div class="mast"><h1><small>Jogador</small>${esc(k.name)||'Campanha'}</h1><div class="stamp">Rodada<br>${k.round}</div></div><p class="note" id="netst" role="status">${esc(statusText(k))}</p></section>
+ <section class="sheet"><div class="ribbon">Minha ficha</div><div class="cards">${mine.map(c=>card(c,true)).join('')||'<p class="note">Nenhuma ficha sua nesta campanha.</p>'}</div>
+ ${free.length?`<label>Adicionar outra ficha<select id="joinchar">${opts(free.map(c=>[c.id,c.name||'Sem nome']),'')}</select></label><div class="row"><button data-a="addmine">Colocar na campanha</button></div>`:''}</section>
+ <section class="sheet"><div class="ribbon">Iniciativa <span>rodada ${k.round}</span></div>${rows||'<p class="note">Sem combate agora.</p>'}</section>
+ <section class="sheet"><div class="ribbon">Grupo</div><div class="cards">${others.map(c=>card(c,false)).join('')||'<p class="note">Ninguém mais entrou ainda.</p>'}</div></section>`}
+const gmPage=campPage;
+campPage=k=>{if(k.code&&!isGm(k)){S=ROOT;WHO='';CUR={act:{}};return playerPage(k)}return gmPage(k).replace('<section class="sheet">',onlineBox(k)+'<section class="sheet">')};
+const gmList=camps;
+camps=()=>gmList()+`<section class="sheet"><div class="ribbon">Entrar numa campanha (jogador)</div>${!ONLINE?`<p class="note">Só funciona no site publicado: <a href="${SITE}">abrir o site</a>.</p>`:!ROOT.chars.length?`<p class="note">Primeiro ${link('inicio','crie sua ficha','')}; depois volte aqui.</p>`:`<label>Código que o mestre mandou<input id="joincode" autocapitalize="off" autocomplete="off" spellcheck="false"></label><label>Sua ficha<select id="joinchar">${opts(ROOT.chars.map(c=>[c.id,c.name||'Sem nome']),'')}</select></label><div class="row"><button class="red" data-a="join">Entrar</button></div>`}</section>`;
+Object.assign(G,{
+ golive:()=>{const k=camp();k.code=newCode();k.role='gm';k.base={};connect(k);save()},
+ copycode:()=>copy(camp().code,'Código copiado. Mande no Discord.'),
+ join:async()=>{const code=$('joincode').value.toLowerCase().replace(/[^a-z0-9]/g,''),id=$('joinchar').value;if(code.length<12)return toast('Cole o código completo da campanha.');
+  const old=ROOT.camps.find(x=>x.code===code);if(old){if(!isGm(old)&&!old.mine.includes(id)){old.mine.push(id);save()}location.hash='campanha-'+old.id;return}
+  let nome;try{const r=await fetch(curl(code,'nome'));if(!r.ok)throw 0;nome=await r.json()}catch(e){return toast('Sem conexão. Tente de novo.')}
+  if(typeof nome!=='string')return toast('Código não encontrado. Confira com o mestre.');
+  if(ROOT.camps.some(x=>x.code===code))return;
+  const k=newCamp('Campanha');Object.assign(k,{code,role:'player',mine:[id],base:{}});put(k,'nome',nome);ROOT.camps.push(k);connect(k);persist();location.hash='campanha-'+k.id},
+ addmine:()=>{const k=camp(),id=$('joinchar').value;if(id&&!k.mine.includes(id))k.mine.push(id);save()},
+ claim:(d,t)=>twice(t,()=>{const k=camp(),c=k.party.find(x=>x.id===d.id);if(!c)return;inPlace(ROOT.chars,clean(JSON.parse(ser(c))));k.mine.push(c.id);k.base['party/'+c.id]=flat(k)['party/'+c.id];save()}),
+ leave:(d,t)=>twice(t,()=>{const k=camp();if(!k.dead)for(const id of k.mine)fetch(curl(k.code,'party/'+id),{method:'DELETE'}).catch(()=>{});disconnect(k.code);ROOT.camps=ROOT.camps.filter(x=>x!==k);persist();location.hash='campanhas'}),
+ delcamp:(d,t)=>twice(t,()=>{const k=camp();if(k.code){disconnect(k.code);fetch(curl(k.code),{method:'DELETE'}).catch(()=>{})}ROOT.camps=ROOT.camps.filter(x=>x!==k);persist();location.hash='campanhas'})
+});
+addEventListener('online',push);
+ROOT.camps.forEach(connect);
 /* ---- tema ---- */
 const THEME='pl-tema';
 function setTheme(t){document.documentElement.setAttribute('data-pl',t);const b=$('theme');b.textContent=t==='dark'?'☀ Claro':'☾ Escuro';b.setAttribute('aria-label',t==='dark'?'Usar tema claro':'Usar tema escuro')}
