@@ -649,8 +649,10 @@ const newCode=()=>[...crypto.getRandomValues(new Uint8Array(16))].map(n=>'abcdef
 const curl=(c,p)=>`${DB}/campanhas/${c}${p?'/'+p:''}.json`;
 const ser=JSON.stringify;
 const isGm=k=>k.role!=='player';
+/* inimigos ficam só no aparelho do mestre; a iniciativa leva apenas o nome */
+const iniSer=(k,e)=>ser(e.k==='npc'?{id:e.id,k:e.k,v:e.v,ref:e.ref,name:safeStr(k.list.find(n=>n.id===e.ref)?.name)}:e);
 function flat(k){const o={};
- if(isGm(k)){o.nome=ser(k.name);k.party.forEach(c=>o['party/'+c.id]=ser(c));k.list.forEach(n=>o['npc/'+n.id]=ser(n));k.init.forEach(e=>o['ini/'+e.id]=ser(e));o.turno=ser({round:k.round,turn:k.turn})}
+ if(isGm(k)){o.nome=ser(k.name);k.party.forEach(c=>o['party/'+c.id]=ser(c));k.init.forEach(e=>o['ini/'+e.id]=iniSer(k,e));o.turno=ser({round:k.round,turn:k.turn})}
  else ROOT.chars.forEach(c=>{if(k.mine.includes(c.id))o['party/'+c.id]=ser(c)});
  return o}
 const safeStr=x=>String(x??'').replace(/[<>"'&]/g,'').slice(0,200);
@@ -664,18 +666,19 @@ function put(k,key,str){let v;try{v=JSON.parse(str)}catch(e){return null}
  if(kind==='turno'){k.round=Math.max(1,num(v.round,1));k.turn=KEYOK.test(v.turn||'')?v.turn:'';return ser({round:k.round,turn:k.turn})}
  if(!KEYOK.test(id))return null;
  if(kind==='party'){const c=clean(v);if(c.id!==id)return null;const t=inPlace(k.party,c);if(k.mine?.includes(id))inPlace(ROOT.chars,clean(JSON.parse(ser(t))));return ser(t)}
- if(kind==='npc'){for(const p in v)if(typeof v[p]==='string')v[p]=safeStr(v[p]);v.id=id;v.lv=clamp(num(v.lv,1),1,20);v.pvL=num(v.pvL);v.fL=num(v.fL);try{PLnpc.calc(v)}catch(e){return null}return ser(inPlace(k.list,v))}
- if(kind==='ini'){const e={id,k:['pc','npc'].includes(v.k)?v.k:'x',v:v.v===''?'':num(v.v)};if(e.k==='x')e.name=safeStr(v.name);else e.ref=KEYOK.test(v.ref||'')?v.ref:'';return ser(inPlace(k.init,e))}
+ if(kind==='ini'){const e={id,k:['pc','npc'].includes(v.k)?v.k:'x',v:v.v===''?'':num(v.v)};if(e.k!=='pc'&&!(e.k==='npc'&&isGm(k)))e.name=safeStr(v.name);if(e.k!=='x')e.ref=KEYOK.test(v.ref||'')?v.ref:'';return iniSer(k,inPlace(k.init,e))}
  return null}
 function remove(k,key){const [kind,id]=key.split('/');
  if(kind==='party'){drop(k.party,id);if(k.mine)k.mine=k.mine.filter(x=>x!==id)}
- if(kind==='npc')drop(k.list,id);if(kind==='ini')drop(k.init,id)}
+ if(kind==='ini')drop(k.init,id)}
 function merge(k){const L=LIVE[k.code];if(!L||!L.ready)return;
  const t=L.tree||{},R={};
  if(typeof t.nome==='string')R.nome=t.nome;if(typeof t.turno==='string')R.turno=t.turno;
- for(const g of ['party','npc','ini'])for(const id in t[g]||{})if(typeof t[g][id]==='string')R[g+'/'+id]=t[g][id];
+ for(const g of ['party','ini'])for(const id in t[g]||{})if(typeof t[g][id]==='string')R[g+'/'+id]=t[g][id];
  if(!R.nome&&k.base.nome){if(isGm(k))k.base={};else{k.dead=true;return}}
  if(!isGm(k))k.dead=!R.nome;
+ for(const key in k.base)if(key.startsWith('npc/'))delete k.base[key];
+ if(!isGm(k))k.list=[];else if(t.npc){fetch(curl(k.code,'npc'),{method:'DELETE'}).catch(()=>{});delete t.npc} /* apaga inimigos enviados pela versão anterior */
  const local=flat(k);
  for(const key of new Set([...Object.keys(R),...Object.keys(k.base),...Object.keys(local)])){
   const l=local[key],b=k.base[key],r=R[key],mine=key.startsWith('party/')&&k.mine?.includes(key.slice(6));
@@ -715,10 +718,10 @@ function statusText(k){const L=LIVE[k.code];if(k.dead)return'Campanha encerrada 
 function status(){const e=$('netst');if(!e)return;const k=camp();if(k?.code){const s=statusText(k);if(e.textContent!==s)e.textContent=s}}
 function onlineBox(k){if(!ONLINE)return `<section class="sheet"><div class="ribbon">Jogar online</div><p class="note">A sincronização só funciona no site publicado: <a href="${SITE}">abrir o site</a>.</p></section>`;
  if(!k.code)return `<section class="sheet"><div class="ribbon">Jogar online</div><p class="note">Ative para os jogadores entrarem com um código e as fichas atualizarem ao vivo.</p><div class="row"><button class="red" data-a="golive">Ativar campanha online</button></div></section>`;
- return `<section class="sheet"><div class="ribbon">Jogar online</div><p class="note">Mande este código aos jogadores. Quem tiver o código vê e altera a campanha.</p><p class="code">${esc(k.code)}</p><div class="row"><button class="red" data-a="copycode">Copiar código</button></div><p class="note" id="netst" role="status">${esc(statusText(k))}</p></section>`}
+ return `<section class="sheet"><div class="ribbon">Jogar online</div><p class="note">Mande este código aos jogadores. As fichas e a vida dos inimigos ficam só neste aparelho; os jogadores veem a ordem de iniciativa.</p><p class="code">${esc(k.code)}</p><div class="row"><button class="red" data-a="copycode">Copiar código</button></div><p class="note" id="netst" role="status">${esc(statusText(k))}</p></section>`}
 function playerPage(k){S=ROOT;const mine=ROOT.chars.filter(c=>k.mine.includes(c.id)),others=k.party.filter(c=>!k.mine.includes(c.id));
  const card=(ch,own)=>{const c=stats(ch),pv=clamp(c.pv-ch.pvL,0,c.pv),fo=clamp(c.fo-ch.fL,0,c.fo);return `<article class="frame"><div class="ribbon">${esc(ch.name)||'Sem nome'}<span>${esc(ch.player)}</span></div>${thumb(ch)}<p class="note">Nível ${c.L} · ${esc(ch.style)}${ch.fam!=='Nenhuma'?' · '+esc(ch.fam):''}</p><p class="note"><b>PV ${pv}/${c.pv}</b> · Fôlego ${fo}/${c.fo} · CA ${c.ca}</p><div class="row">${own?link('ficha-'+ch.id,'Abrir minha ficha'):`<button data-a="claim" data-id="${ch.id}">Esta ficha é minha</button>`}</div></article>`};
- const rows=order(k).map(({e})=>{const w=who(k,e),on=k.turn===e.id;return `<div class="irow ${on?'on':''} ${w.pv===0?'down':''}"><span class="mark">${on?'▶':''}</span><div class="nm"><b>${esc(w.name)}</b><span class="note">${w.tag||''}${e.k==='pc'&&w.max?' · PV '+w.pv+'/'+w.max:w.pv===0?' · caído':''}</span></div><b>${e.v===''?'—':esc(e.v)}</b></div>`}).join('');
+ const rows=order(k).map(({e})=>{const w=e.k==='npc'?{name:e.name,tag:'Inimigo'}:who(k,e),on=k.turn===e.id;return `<div class="irow ${on?'on':''} ${w.pv===0?'down':''}"><span class="mark">${on?'▶':''}</span><div class="nm"><b>${esc(w.name)}</b><span class="note">${w.tag||''}${e.k==='pc'&&w.max?' · PV '+w.pv+'/'+w.max:''}</span></div><b>${e.v===''?'—':esc(e.v)}</b></div>`}).join('');
  const free=ROOT.chars.filter(c=>!k.mine.includes(c.id));
  return `<div class="bartop noprint">${link('campanhas','← Campanhas')}<button class="btn" data-a="leave">Sair da campanha</button></div>
  <section class="sheet"><div class="mast"><h1><small>Jogador</small>${esc(k.name)||'Campanha'}</h1><div class="stamp">Rodada<br>${k.round}</div></div><p class="note" id="netst" role="status">${esc(statusText(k))}</p></section>
