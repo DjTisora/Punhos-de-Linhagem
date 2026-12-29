@@ -203,6 +203,9 @@ input[type=checkbox]{accent-color:var(--red)}
 .pframe,.thumb{position:relative;z-index:7;background:var(--paper)}
 .code{font:700 1.3rem ui-monospace,monospace;letter-spacing:.08em;user-select:all;overflow-wrap:anywhere;margin:6px 0}
 .namek{grid-column:1/-1;display:flex;align-items:flex-end;gap:8px}.namek label{flex:1;min-width:0}.kj{font-family:"Noto Serif JP","Noto Serif CJK JP",serif;letter-spacing:.04em;text-transform:none}.namek .kj{font-size:1.15rem;padding-bottom:4px;overflow-wrap:anywhere;max-width:55%}
+
+/* confirmação de exclusão */
+button[data-sure],button.btn[data-sure],.bartop button.btn[data-sure],button[data-sure]:hover{background:#b4232c!important;border-color:#b4232c!important;color:#fff!important}
 </style>
 </head>
 <body>
@@ -238,7 +241,7 @@ const sum=r=>r.reduce((s,v)=>s+(v.k??v),0);
 function test(label,dice,mod=0){const r=dice.flatMap(roll),n=r.filter(v=>typeof v==='number');let tag='';
  if(n.some((v,i)=>v>=6&&n.indexOf(v)!==i))tag=' · CRÍTICO';if(n.length&&n.every(v=>v===1))tag=' · FALHA CRÍTICA';
  toast(`${label}: ${sum(r)+mod}  (${r.map(v=>v.k??v).join(' + ')}${mod?' +'+mod:''})${tag}`)}
-function twice(btn,fn){if(btn.dataset.sure){fn()}else{btn.dataset.sure=1;const t=btn.textContent;btn.textContent='Clique de novo';setTimeout(()=>{btn.textContent=t;delete btn.dataset.sure},3000)}}
+function twice(btn,fn){if(btn.dataset.sure){fn()}else{btn.dataset.sure=1;const t=btn.textContent;btn.textContent='Tem certeza?';setTimeout(()=>{btn.textContent=t;delete btn.dataset.sure},3000)}}
 let S;
 /* nome em kanji: escrita pelo som (ateji); sobrenomes conhecidos usam o kanji de costume */
 const KJN={park:'朴',kim:'金',choi:'崔',seong:'成',goo:'具',jin:'陳',lee:'李',han:'韓',baek:'白',ryu:'柳',jang:'張',kang:'姜',song:'宋',yoon:'尹',hyung:'亨',seok:'錫',jong:'鍾',gun:'建',tae:'泰',ryong:'龍',yamazaki:'山崎',kure:'呉',wu:'呉',mikazuchi:'御雷',kuroki:'黒木'};
