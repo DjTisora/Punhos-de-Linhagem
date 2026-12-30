@@ -865,27 +865,33 @@ function gate(...kids){let g=$('gate');if(!kids.length){g?.remove();for(const c 
 const note=t=>el('p',{className:'note',textContent:t});
 const action=(t,fn,cls='red')=>el('div',{className:'row'},el('button',{type:'button',className:cls,textContent:t,onclick:fn}));
 const inApp=/Discord|Instagram|FBAN|FBAV|TikTok|musical_ly|Line\//i.test(navigator.userAgent);
-function loginScreen(msg){gate(note('Entre com a sua conta Google para abrir o site.'),note('Depois você escolhe um apelido. No site, só aparecem o apelido e o último acesso, nunca o e-mail.'),inApp&&note('Você parece estar no navegador de outro app. Se o login não abrir, abra o link no Chrome ou Safari.'),msg&&el('p',{className:'warn',textContent:msg}),action('Entrar com Google',signIn))}
+let PEND='';
+function loginScreen(msg){const input=el('input',{id:'nick',maxLength:30,value:PEND,autocomplete:'off',placeholder:'Seu apelido'});
+ input.onkeydown=e=>{if(e.key==='Enter')signNick(input.value)};
+ gate(note('Escolha um apelido para entrar. No site, só aparecem o apelido e o último acesso.'),inApp&&note('Você parece estar no navegador de outro app. Abra o link no Chrome ou Safari para não perder o seu acesso.'),el('label',{},'Apelido',input),msg&&el('p',{className:'warn',textContent:msg}),action('Entrar',()=>signNick(input.value)),action('Sou o dono do site (Google)',signIn,''))}
+function signNick(v){v=clip(v);if(!v)return toast('Escreva um apelido.');PEND=v;const {A,auth}=SDK;gate(note('Entrando…'));
+ A.signInAnonymously(auth).catch(e=>{const c=e?.code||'';loginScreen(c==='auth/admin-restricted-operation'||c==='auth/operation-not-allowed'?'A entrada por apelido ainda não foi ativada pelo dono.':'Não deu para entrar ('+(c||'erro')+').')})}
 function signIn(){const {A,auth}=SDK;A.signInWithPopup(auth,new A.GoogleAuthProvider()).catch(e=>{const c=e?.code||'';
  loginScreen(c==='auth/popup-blocked'?'O navegador bloqueou a janela do Google. Libere pop-ups e tente de novo.':c==='auth/popup-closed-by-user'||c==='auth/cancelled-popup-request'?'':'Não deu para entrar ('+(c||'erro')+').')})}
 const signOut=()=>SDK.A.signOut(SDK.auth);
 function dropAll(){Object.keys(LIVE).forEach(disconnect)}
 async function isBlocked(){try{const r=await fetch(node('bloqueados/'+USER.uid));return r.ok&&await r.json()===true}catch(e){return false}}
-function blockedScreen(){dropAll();gate(el('p',{className:'warn',textContent:'Seu acesso ao site foi bloqueado.'}),note('Apelido: '+(NICK||'—')),action('Sair e usar outra conta',signOut,''))}
+function blockedScreen(){dropAll();gate(el('p',{className:'warn',textContent:'Seu acesso ao site foi bloqueado.'}),note('Apelido: '+(NICK||'—')),USER.isAnonymous?null:action('Sair e usar outra conta',signOut,''))}
 async function check(){if(!USER)return false;if(await isBlocked()){blockedScreen();return false}return true}
 async function saveNick(){const r=await fetch(node('usuarios/'+USER.uid),{method:'PUT',body:JSON.stringify({apelido:NICK,visto:{'.sv':'timestamp'}})}).catch(()=>null);return!!r&&r.ok}
 function nickScreen(cancel){const input=el('input',{id:'nick',maxLength:30,value:NICK,autocomplete:'off',placeholder:'Seu apelido'});
  const ok=()=>{const v=clip(input.value);if(!v)return toast('Escreva um apelido.');NICK=v;try{localStorage.setItem(nickKey(),v)}catch(e){}saveNick();openSite()};
  input.onkeydown=e=>{if(e.key==='Enter')ok()};
- gate(note('Escolha um apelido. É só ele que aparece no site.'),el('label',{},'Apelido',input),action('Entrar',ok),cancel?action('Voltar',()=>gate(),''):action('Sair',signOut,''))}
+ gate(note('Escolha um apelido. É só ele que aparece no site.'),el('label',{},'Apelido',input),action('Entrar',ok),cancel?action('Voltar',()=>gate(),''):null)}
 async function openSite(){try{OWNER=(await fetch(node('usuarios'))).ok}catch(e){OWNER=false}
  gate();userBar();dropAll();push()}
 async function enterSite(){gate(note('Carregando…'));if(!await check())return;
  NICK='';try{const r=await fetch(node('usuarios/'+USER.uid));if(r.ok)NICK=clip((await r.json())?.apelido)}catch(e){}
  if(!NICK)try{NICK=clip(localStorage.getItem(nickKey()))}catch(e){}
- if(!NICK)return nickScreen();saveNick();openSite()}
+ if(!NICK)NICK=PEND;
+ if(!NICK)return nickScreen();try{localStorage.setItem(nickKey(),NICK)}catch(e){}PEND='';saveNick();openSite()}
 function userBar(){let b=$('userbar');if(!USER){b?.remove();return}if(!b){b=el('div',{id:'userbar',className:'row noprint'});b.style.cssText='justify-content:center;padding:12px 16px 24px';document.body.append(b)}
- b.replaceChildren(el('span',{className:'note',textContent:NICK}),el('button',{type:'button',textContent:'Trocar apelido',onclick:()=>nickScreen(true)}),OWNER?el('button',{type:'button',textContent:'Quem entra no site',onclick:people}):'',el('button',{type:'button',textContent:'Sair',onclick:signOut}))}
+ b.replaceChildren(el('span',{className:'note',textContent:NICK}),el('button',{type:'button',textContent:'Trocar apelido',onclick:()=>nickScreen(true)}),OWNER?el('button',{type:'button',textContent:'Quem entra no site',onclick:people}):'',USER.isAnonymous?'':el('button',{type:'button',textContent:'Sair',onclick:signOut}))}
 /* registros antigos guardavam nome e e-mail: o dono regrava sem eles */
 async function scrub(users){for(const [uid,u] of Object.entries(users)){if(u.email===undefined&&u.nome===undefined)continue;const clean={apelido:clip(u.apelido)||'Sem apelido ainda',visto:Number(u.visto)||0};users[uid]=clean;await fetch(node('usuarios/'+uid),{method:'PUT',body:JSON.stringify(clean)}).catch(()=>{})}}
 async function people(){const close=action('Fechar',()=>gate(),'');gate(note('Carregando…'),close);
