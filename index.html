@@ -725,7 +725,7 @@ const ONLINE=!!window.PL_DB||location.hostname.endsWith('github.io');
 const SITE='https://djtisora.github.io/Punhos-de-Linhagem/';
 const LIVE={},KEYOK=/^[A-Za-z0-9-]{1,40}$/;
 const newCode=()=>[...crypto.getRandomValues(new Uint8Array(16))].map(n=>'abcdefghjkmnpqrstuvwxyz23456789'[n%31]).join('');
-const curl=(c,p)=>`${DB}/campanhas/${c}${p?'/'+p:''}.json`;
+const curl=(c,p)=>`${DB}/campanhas/${c}${p?'/'+p:''}.json${authq()}`;
 const ser=JSON.stringify;
 const isGm=k=>k.role!=='player';
 /* inimigos ficam só no aparelho do mestre; a iniciativa leva apenas o nome */
@@ -776,7 +776,7 @@ function incoming(k,ev,type){const L=LIVE[k.code];if(!L)return;let m;try{m=JSON.
  if(type==='patch')for(const p in m.data)write([...parts,...p.split('/')],m.data[p]);else write(parts,m.data);
  L.ready=true;L.on=true;
  clearTimeout(L.t);L.t=setTimeout(()=>{if(!ROOT.camps.includes(k))return;merge(k);persist();refresh()},60)}
-function connect(k){if(!ONLINE||!k.code||LIVE[k.code])return;k.base??={};
+function connect(k){if(!ONLINE||!k.code||LIVE[k.code]||(NEEDAUTH&&!TOKEN))return;k.base??={};
  const L=LIVE[k.code]={k,tree:{},ready:false,on:false,sending:{},es:new EventSource(curl(k.code))};
  L.es.addEventListener('put',e=>incoming(k,e,'put'));L.es.addEventListener('patch',e=>incoming(k,e,'patch'));
  L.es.onopen=()=>{L.on=true;status()};L.es.onerror=()=>{L.on=false;status()}}
@@ -849,6 +849,50 @@ Object.assign(G,{
 });
 addEventListener('online',push);
 ROOT.camps.forEach(connect);
+/* ---- login com Google: quem entra e quem está bloqueado ---- */
+const FB_CFG={apiKey:'AIzaSyCjIasZ23Wa2Kj22-xUF48Q7o-C7OT5_3k',authDomain:'punhos-de-linhagem.firebaseapp.com',projectId:'punhos-de-linhagem',appId:'1:528074739371:web:27bdb270a170b1d04171ee'};
+const NEEDAUTH=!!window.PL_AUTH||location.hostname.endsWith('github.io');
+let TOKEN='',USER=null,OWNER=false,SDK=null;
+const authq=()=>TOKEN?'?auth='+encodeURIComponent(TOKEN):'';
+const node=(p)=>`${DB}/${p}.json${authq()}`;
+const el=(tag,props,...kids)=>{const e=Object.assign(document.createElement(tag),props||{});e.append(...kids.filter(Boolean));return e};
+function gate(...kids){let g=$('gate');if(!kids.length){g?.remove();for(const c of document.body.children)c.inert=false;return}
+ if(!g){g=el('div',{id:'gate'});g.style.cssText='position:fixed;inset:0;z-index:50;background:var(--paper,#f4efe4);color:var(--ink,#1a1512);overflow:auto;display:flex;align-items:center;justify-content:center;padding:16px';document.body.append(g)}
+ for(const c of document.body.children)c.inert=c!==g;
+ const box=el('div',{className:'sheet'},el('div',{className:'mast'},el('h1',{textContent:'Punhos de Linhagem'})),...kids);box.style.cssText='width:100%;max-width:420px;margin:auto';g.replaceChildren(box)}
+const note=t=>el('p',{className:'note',textContent:t});
+const action=(t,fn,cls='red')=>el('div',{className:'row'},el('button',{type:'button',className:cls,textContent:t,onclick:fn}));
+const inApp=/Discord|Instagram|FBAN|FBAV|TikTok|musical_ly|Line\//i.test(navigator.userAgent);
+function loginScreen(msg){gate(note('Entre com a sua conta Google para abrir o site.'),note('O dono do site vê o seu nome, e-mail e último acesso.'),inApp&&note('Você parece estar no navegador de outro app. Se o login não abrir, abra o link no Chrome ou Safari.'),msg&&el('p',{className:'warn',textContent:msg}),action('Entrar com Google',signIn))}
+function signIn(){const {A,auth}=SDK;A.signInWithPopup(auth,new A.GoogleAuthProvider()).catch(e=>{const c=e?.code||'';
+ loginScreen(c==='auth/popup-blocked'?'O navegador bloqueou a janela do Google. Libere pop-ups e tente de novo.':c==='auth/popup-closed-by-user'||c==='auth/cancelled-popup-request'?'':'Não deu para entrar ('+(c||'erro')+').')})}
+const signOut=()=>SDK.A.signOut(SDK.auth);
+function dropAll(){Object.keys(LIVE).forEach(disconnect)}
+async function isBlocked(){try{const r=await fetch(node('bloqueados/'+USER.uid));return r.ok&&await r.json()===true}catch(e){return false}}
+function blockedScreen(){dropAll();gate(el('p',{className:'warn',textContent:'Seu acesso ao site foi bloqueado.'}),note('Conta: '+USER.email),action('Sair e usar outra conta',signOut,''))}
+async function check(){if(!USER)return false;if(await isBlocked()){blockedScreen();return false}return true}
+async function enterSite(){gate(note('Carregando…'));if(!await check())return;
+ fetch(node('usuarios/'+USER.uid),{method:'PUT',body:JSON.stringify({nome:String(USER.displayName||'').slice(0,80),email:USER.email,visto:{'.sv':'timestamp'}})}).catch(()=>{});
+ try{OWNER=(await fetch(node('usuarios'))).ok}catch(e){OWNER=false}
+ gate();userBar();dropAll();push()}
+function userBar(){let b=$('userbar');if(!USER){b?.remove();return}if(!b){b=el('div',{id:'userbar',className:'row noprint'});b.style.cssText='justify-content:center;padding:12px 16px 24px';document.body.append(b)}
+ b.replaceChildren(el('span',{className:'note',textContent:USER.email}),OWNER?el('button',{type:'button',textContent:'Quem entra no site',onclick:people}):'',el('button',{type:'button',textContent:'Sair',onclick:signOut}))}
+async function people(){const close=action('Fechar',()=>gate(),'');gate(note('Carregando…'),close);
+ let users,bans;try{const [a,b]=await Promise.all([fetch(node('usuarios')),fetch(node('bloqueados'))]);if(!a.ok||!b.ok)throw 0;users=await a.json()||{};bans=await b.json()||{}}catch(e){return gate(el('p',{className:'warn',textContent:'Não consegui carregar a lista.'}),close)}
+ const list=Object.entries(users).sort((a,b)=>(b[1].visto||0)-(a[1].visto||0)).map(([uid,u])=>{const off=bans[uid]===true,me=uid===USER.uid;
+  const flip=el('button',{type:'button',className:off?'':'red',textContent:off?'Desbloquear':'Bloquear',onclick:async()=>{if(!off&&flip.textContent!=='Tem certeza?'){flip.textContent='Tem certeza?';return}
+   try{const r=await fetch(node('bloqueados/'+uid),off?{method:'DELETE'}:{method:'PUT',body:'true'});if(!r.ok)throw 0}catch(e){return toast('Não deu certo. Tente de novo.')}people()}});
+  return el('div',{className:'frame'},el('b',{textContent:(u.nome||'Sem nome')+(me?' (você)':'')+(off?' · BLOQUEADO':'')}),note(u.email||''),note('Último acesso: '+(u.visto?new Date(u.visto).toLocaleString('pt-BR'):'—')),me?'':el('div',{className:'row'},flip))});
+ gate(note('Contas que já entraram no site, da mais recente para a mais antiga.'),...list,close)}
+async function startAuth(){if(!NEEDAUTH)return;gate(note('Carregando…'));
+ try{if(window.PL_AUTH)SDK=window.PL_AUTH;else{const v='https://www.gstatic.com/firebasejs/13.5.1/',[app,A]=await Promise.all([import(v+'firebase-app.js'),import(v+'firebase-auth.js')]);SDK={A,auth:A.getAuth(app.initializeApp(FB_CFG))}}}
+ catch(e){return gate(el('p',{className:'warn',textContent:'Não foi possível carregar o login. Confira a internet e recarregue.'}),action('Recarregar',()=>location.reload()))}
+ SDK.A.onIdTokenChanged(SDK.auth,async u=>{if(!u){TOKEN='';USER=null;OWNER=false;dropAll();userBar();return loginScreen()}
+  const same=USER&&USER.uid===u.uid;USER=u;TOKEN=await u.getIdToken();
+  if(!same)return enterSite();dropAll();if(await check())push()});
+ setInterval(()=>{if(USER&&!$('gate'))check()},60000);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&USER&&!$('gate'))SDK.auth.currentUser?.getIdToken().then(t=>{if(t!==TOKEN){TOKEN=t;dropAll();push()}check()})})}
+startAuth();
 /* ---- tema ---- */
 const THEME='pl-tema';
 function setTheme(t){document.documentElement.setAttribute('data-pl',t);const b=$('theme');b.textContent=t==='dark'?'☀ Claro':'☾ Escuro';b.setAttribute('aria-label',t==='dark'?'Usar tema claro':'Usar tema escuro')}
