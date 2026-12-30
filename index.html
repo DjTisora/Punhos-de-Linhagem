@@ -850,7 +850,7 @@ Object.assign(G,{
 addEventListener('online',push);
 ROOT.camps.forEach(connect);
 /* ---- login com Google: quem entra e quem está bloqueado ---- */
-const FB_CFG={apiKey:'AIzaSyCjIasZ23Wa2Kj22-xUF48Q7o-C7OT5_3k',authDomain:'punhos-de-linhagem.firebaseapp.com',projectId:'punhos-de-linhagem',appId:'1:528074739371:web:27bdb270a170b1d04171ee'};
+const FB_CFG={apiKey:'AIzaSyCjIasZ23Wa2Kj22-xUF48Q7o-C7OT5_3k',authDomain:'punhos-de-linhagem.firebaseapp.com',projectId:'punhos-de-linhagem'};
 const NEEDAUTH=!!window.PL_AUTH||location.hostname.endsWith('github.io');
 let TOKEN='',USER=null,OWNER=false,SDK=null;
 const authq=()=>TOKEN?'?auth='+encodeURIComponent(TOKEN):'';
