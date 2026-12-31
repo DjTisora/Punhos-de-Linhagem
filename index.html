@@ -6,7 +6,7 @@
 <title>Punhos de Linhagem</title>
 <meta name="claude:search" content="Site do RPG Punhos de Linhagem: fichas de lutador, campanhas com visão do mestre, inimigos, iniciativa, gangue e rolagens para usar numa call do Discord.">
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Source+Sans+3:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Source+Sans+3:wght@400;600;700&family=Caveat:wght@500;700&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Yuji+Syuku&text=%E8%A1%80%E7%B5%B1%E3%81%AE%E6%8B%B3&display=swap">
 <style>/* Layout: folhas de papel empilhadas, como um dossiê de luta impresso */
 :root{--desk:#3a3632;--paper:#fbf8f1;--ink:#171411;--mu:#6b635a;--ln:#1714112e;--red:#a3161f;color-scheme:light}
@@ -206,6 +206,16 @@ input[type=checkbox]{accent-color:var(--red)}
 
 /* confirmação de exclusão */
 button[data-sure],button.btn[data-sure],.bartop button.btn[data-sure],button[data-sure]:hover{background:#b4232c!important;border-color:#b4232c!important;color:#fff!important}
+
+/* história: caderno antigo */
+.caderno{position:relative;z-index:7;width:100%;max-width:860px;margin:26px auto;padding:14px 12px 14px 30px;background:linear-gradient(135deg,#5a3a22,#3b2414);border-radius:6px 12px 12px 6px;box-shadow:0 14px 34px #0007,inset 0 0 0 2px #0005}
+.caderno::before{content:'';position:absolute;left:11px;top:16px;bottom:16px;width:8px;background:repeating-linear-gradient(#d9c7a0 0 10px,transparent 10px 24px);border-radius:4px}
+.caderno .folha{padding:18px 14px 22px;color:#2f2116;background:radial-gradient(circle at 85% 12%,#a9783a33,transparent 22%),radial-gradient(circle at 8% 92%,#8a5a2a40,transparent 30%),#eeddb4;box-shadow:inset 0 0 40px #7a4f2266,3px 3px 0 #d8c394,6px 6px 0 #c6ae7c;border-radius:2px 6px 6px 2px}
+.caderno h2{margin:0;text-align:center;font:700 34px/1.1 'Caveat','Segoe Print','Bradley Hand',cursive;color:#5c1f14}
+.caderno .dono{margin:2px 0 12px;text-align:center;font:500 20px/1.2 'Caveat','Segoe Print',cursive;color:#6d5030;border-bottom:3px double #7a5a3688;padding-bottom:8px}
+.caderno textarea{display:block;width:100%;box-sizing:border-box;min-height:420px;resize:vertical;border:0;outline:0;margin:0;padding:0 6px 0 40px;font:500 22px/32px 'Caveat','Segoe Print','Bradley Hand',cursive;color:#2b1d12;caret-color:#5c1f14;background:linear-gradient(90deg,transparent 30px,#a3372f88 30px 32px,transparent 32px),repeating-linear-gradient(transparent 0 31px,#6b4d2e55 31px 32px);background-attachment:local}
+.caderno textarea::placeholder{color:#8a6c49}
+.caderno textarea:focus-visible{box-shadow:0 0 0 2px #5c1f1466}
 </style>
 </head>
 <body>
@@ -403,6 +413,7 @@ function learnBlock(){if(window.PRINT||S.gu?.r==='morto')return'';const head='<d
  if(!done){h+='<div class="f noprint">'+pickF('Estilo a aprender','trS',o.styles)+(o.niko?pickF('Kata','trK',o.katas):'')+(o.a?pickF('Técnica','trA',o.names)+(o.b?pickF('2ª técnica','trB',o.rest):''):'')+'</div>'+(o.a?'<div class="row noprint"><button data-a="learn">Treinar</button></div>':'<p class="note">Nada para aprender aqui no seu Nível.</p>')}
  else h+='<p class="note">Só um treino por nível.</p>';
  return h+'</div>'}
+function histBlock(){if(window.PRINT)return'';return `<section class="caderno noprint" aria-label="História do personagem"><div class="folha"><h2>Diário do lutador</h2><p class="dono">A história de ${esc(S.name)||'um lutador sem nome'}</p><textarea id="f-hist" data-k="hist" rows="14" maxlength="20000" aria-label="História do personagem" placeholder="Onde nasceu, quem te ensinou a lutar, por que entrou nessa vida…">${esc(S.hist||'')}</textarea></div></section>`}
 function guBlock(){const g=S.gu,gm=location.hash.startsWith('#membro');if(window.PRINT)return'';const dead=g?.r==='morto',tried=g&&g.lv===+S.lv;
  return `<div class="frame"><h3>Treino especial: o Kodoku do outro Niko</h3><p class="note">O Kodoku: trancado numa câmara com outros discípulos, só sai quem sobrevive. <b class="warn">Você pode morrer.</b> Exige Mente d10. Três provas: passou nas três, desperta a Sem Forma; falhou em uma, sobrevive sem despertar; falhou em duas, morre.</p>${g?`<p class="note">${esc(g.t)}</p><p class="${dead?'warn':'note'}"><b>${dead?'Morto no Kodoku.':g.r==='desperto'?'Sem Forma despertada.':'Sobreviveu.'}</b></p>`:''}<div class="row noprint">${S.style==='Cópia'?'<span class="note">Quem usa a Cópia não aprende outro estilo.</span>':dead?(gm?'<button data-a="revive">Reviver (mestre)</button>':''):S.style==='Sem Forma'?'':tried?'<span class="note">Só uma tentativa por nível.</span>':'<button class="red" data-a="gu">Entrar no Kodoku</button>'}</div></div>`}
 function page2(){if(S.style==='Cópia')return copyPage();const c=C,list=window.PRINT?null:tecList(S);
@@ -480,7 +491,7 @@ Object.assign(ACT,{
 });
 
 Object.assign(ACT,CPACT);
-const html=()=>{C=calc();const pv=clamp(C.pv-(+S.pvL||0),0,C.pv),fo=clamp(C.fo-(+S.fL||0),0,C.fo);return page1(pv,fo)+page2()+page3()};
+const html=()=>{C=calc();const pv=clamp(C.pv-(+S.pvL||0),0,C.pv),fo=clamp(C.fo-(+S.fL||0),0,C.fo);return page1(pv,fo)+page2()+page3()+histBlock()};
 return{blank,calc,html,act:ACT,fam:FAM,sing:SING.map(x=>x[1])}})();
 const PLnpc=(()=>{const ACT={};
 const TYPES={'Capanga':{m:.5,p:0,f:0,a:1,n:1},'Lutador':{m:1,p:0,f:0,a:1,n:3},'Elite':{m:1.5,p:1,f:5,a:1,n:4},'Chefe':{m:2.5,p:1,f:10,a:2,n:6}};
@@ -588,7 +599,7 @@ function clean(o){const b=PLpc.blank(),s=Object.assign(b,o||{});
  s.ext=Array.isArray(s.ext)?s.ext.filter(k=>{const [a,n]=String(k).split('|');return Object.hasOwn(TEC,a)&&TEC[a].some(t=>t.n===n)}):[];for(const k of ['trS','trK','trA','trB'])s[k]=String(s[k]??'');if(s.tl&&typeof s.tl==='object'){s.tl.lv=+s.tl.lv||0;s.tl.t=String(s.tl.t??'')}else delete s.tl;
  if(!SINGS.includes(s.sforce))s.sforce='';
  s.photo=/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(s.photo)?s.photo:'';
- for(const k of ['name','player','gang','conv','nat','est','notes'])s[k]=String(s[k]??'');
+ for(const k of ['name','player','gang','conv','nat','est','notes','hist'])s[k]=String(s[k]??'');
  for(const k of ['lv','pvL','fL','cat','pt','bsk','oth','cpv','cf','marks','mom','luta','grd'])s[k]=num(s[k]);s.lv=clamp(s.lv,1,20);
  for(const k of ['p1','p2','s1','s2'])s[k]=s[k]===''?'':num(s[k]);
  s.atr={...PLpc.blank().atr,...s.atr};for(const a in s.atr)s.atr[a]=clamp(num(s.atr[a],1),1,5);
@@ -710,6 +721,7 @@ function rulesPage(n){n=clamp(Math.floor(+n)||0,0,RULES.length);const c=RULES[n-
   <div class="pager">${n>1?`<a href="#regras-${n-1}"><small>← Anterior</small>${esc(RULES[n-2].t)}</a>`:'<span></span>'}${n<RULES.length?`<a href="#regras-${n+1}" class="next"><small>Próximo →</small>${esc(RULES[n].t)}</a>`:''}</div>`}
  return `<section class="sheet rules">${n?`<div class="tabs"><a href="#regras">Índice</a>${RULES.map((x,i)=>`<a href="#regras-${i+1}" class="${i+1===n?'on':''}" aria-label="Capítulo ${i+1}: ${esc(x.t)}">${i+1}</a>`).join('')}</div>`:''}<label class="search">Buscar nas regras<input id="rsearch" type="search" value="${esc(RQ)}" placeholder="Ex.: Fôlego, Kure, bloqueio"></label><div id="rbody" class="rsec">${RQ.trim()?rulesFound():body}</div></section>`}
 G.goto=d=>$('r-'+d.i)?.scrollIntoView({behavior:'smooth',block:'start'});
+document.addEventListener('input',e=>{if(e.target.id==='f-hist'&&S){S.hist=e.target.value;persist()}});
 document.addEventListener('input',e=>{if(e.target.id!=='rsearch')return;RQ=e.target.value;if(RQ.trim())$('rbody').innerHTML=rulesFound();else{render();const i=$('rsearch');i.focus()}});
 addEventListener('hashchange',()=>{if(RQ){RQ='';render()}});
 /* ---- foto ---- */
