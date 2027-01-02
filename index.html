@@ -245,6 +245,12 @@ button[data-sure],button.btn[data-sure],.bartop button.btn[data-sure],button[dat
 .lorebar span{background:var(--paper);padding:3px 10px;font-size:14px}
 .peek{margin:8px 0;border-top:1px solid #8886;padding-top:6px}.peek b{display:block}.peek span{display:block;font-size:14px}
 .lore{margin-top:10px}.lore summary{cursor:pointer;font-weight:600;padding:6px 0}.lore img{width:140px;border:6px solid #f3eee0;box-shadow:0 2px 6px #0006}.lore .txt{white-space:pre-wrap;overflow-wrap:anywhere}
+
+#skbox{position:fixed;inset:0;z-index:23;display:grid;place-items:center;padding:16px;background:#0009}
+#skbox .skcard{width:min(420px,100%);max-height:85vh;overflow:auto;box-sizing:border-box;background:var(--paper);color:var(--ink);border:3px solid var(--ink);box-shadow:0 14px 40px #000a;padding:14px}
+#skbox p{margin:10px 0;line-height:1.4}
+#skbox .row{gap:8px;flex-wrap:wrap}
+button.skn{text-decoration:underline dotted;text-underline-offset:3px}
 </style>
 </head>
 <body>
@@ -422,8 +428,8 @@ ${c.pot===20&&S.s1!==''?`<p class="note">Singularidade: maior de ${+S.s1} e ${S.
 ${S.gu?.r==='morto'?'<p class="warn"><b>Este lutador morreu no Kodoku.</b></p>':''}
 <div class="two">${vital('Pontos de Vida',pv,c.pv,'pv','pv')}${vital('Fôlego',fo,c.fo,'fo','f')}</div>
 <div class="frame"><h3>Guarda <span class="v">${3-clamp(+S.grd||0,0,3)} / 3</span></h3>${(+S.grd||0)>=3?'<p class="warn">Guarda quebrada: Desprevenido até o fim do seu próximo turno.</p>':''}<div class="row noprint"><button data-a="blk">${(+S.grd||0)>=3?'Recuperar Guarda':'Bloqueei (−1 Guarda)'}</button>${(+S.grd||0)>0&&(+S.grd||0)<3?'<button data-a="grd0">Fim da luta</button>':''}<button class="red" data-a="contra">Contra-ataque (2 F)</button></div></div>
-<div class="ribbon">Atributos e perícias <span>clique no nome para rolar</span></div>${limits(c)}<p class="note">Botão <b>+</b>: compra 1 passo por 3 PT (até d12, uma compra por nível). PT livres: <b>${c.ptF}</b> · compras: ${c.nbuy+(+S.bsk||0)} de ${c.L}. Para desfazer, baixe a bolinha.</p>
-<div class="two">${ATR.map(a=>`<div class="attr"><div class="big"><span class="v">+${c.b[a]}</span><small>${a}</small></div><div><div class="sk"><b>Dado</b>${dots('atr.'+a,+S.atr[a],[[1,'6'],[2,'8'],[3,'10'],[4,'12'],[5,'20']],a,'sq')}</div>${SK[a].map(n=>`<div class="sk"><button class="link" data-a="sk" data-v="${n}" data-atr="${a}">${n}</button><span class="row" style="flex-wrap:nowrap;gap:4px">${c.buy(n)?`<span class="bought" title="Passos comprados com PT">${c.buy(n)}★</span>`:''}${dots('sk.'+n,c.sk(n),[[0,'4'],[1,'6'],[2,'8'],[3,'10'],[4,'12']],n)}<button class="buy noprint" data-a="buy" data-v="${n}" aria-label="Comprar 1 passo de ${n} por 3 PT" title="Comprar 1 passo (3 PT)">+</button></span></div>`).join('')}</div></div>`.replace(/id="o-sk\.Luta-/g,a==='Técnica'?'id="t-sk.Luta-':'$&')).join('')}</div>
+<div class="ribbon">Atributos e perícias <span>toque no nome para saber mais e rolar</span></div>${limits(c)}<p class="note">Botão <b>+</b>: compra 1 passo por 3 PT (até d12, uma compra por nível). PT livres: <b>${c.ptF}</b> · compras: ${c.nbuy+(+S.bsk||0)} de ${c.L}. Para desfazer, baixe a bolinha.</p>
+<div class="two">${ATR.map(a=>`<div class="attr"><div class="big"><span class="v">+${c.b[a]}</span><small>${a}</small></div><div><div class="sk"><b>Dado</b>${dots('atr.'+a,+S.atr[a],[[1,'6'],[2,'8'],[3,'10'],[4,'12'],[5,'20']],a,'sq')}</div>${SK[a].map(n=>`<div class="sk"><button class="link skn" data-a="skinfo" data-v="${n}" data-atr="${a}" aria-haspopup="dialog">${n}</button><span class="row" style="flex-wrap:nowrap;gap:4px">${c.buy(n)?`<span class="bought" title="Passos comprados com PT">${c.buy(n)}★</span>`:''}${dots('sk.'+n,c.sk(n),[[0,'4'],[1,'6'],[2,'8'],[3,'10'],[4,'12']],n)}<button class="buy noprint" data-a="buy" data-v="${n}" aria-label="Comprar 1 passo de ${n} por 3 PT" title="Comprar 1 passo (3 PT)">+</button></span></div>`).join('')}</div></div>`.replace(/id="o-sk\.Luta-/g,a==='Técnica'?'id="t-sk.Luta-':'$&')).join('')}</div>
 <div class="ribbon">Combate</div>
 <div class="boxes">${box('CA base',c.ca)}${box('Esquivando',c.esq)}${box('Bloqueando',c.blo)}${box('Reduz no bloqueio',c.b['Físico'])}${box('RD',c.rd)}${box('Dado de dano',c.dmg)}${box('Dano Físico','+'+c.b['Físico'])}${box('Dano Técnica','+'+c.b['Técnica'])}${box('Deslocamento',c.mv+' m')}${box('DT Físico',7+c.b['Físico']+Math.floor(c.L/4))}${box('DT Técnica',7+c.b['Técnica']+Math.floor(c.L/4))}${box('Ataques / reações',(c.L>=10?2:1)+' / '+(c.L>=15?2:1))}</div>
 <div class="row noprint"><button class="red" data-a="atk" data-v="Físico">Atacar com Físico</button><button class="red" data-a="atk" data-v="Técnica">Atacar com Técnica</button><button data-a="dano" data-v="Físico">Dano Físico</button><button data-a="dano" data-v="Técnica">Dano Técnica</button><button data-a="ini">Iniciativa</button><button data-a="resp">Respirar</button><button data-a="rest">Descansar</button></div>
@@ -769,6 +775,37 @@ G.delhistphoto=(d,t)=>twice(t,()=>{S.histPhoto='';save()});
 document.addEventListener('change',e=>{const id=e.target.id;if(id!=='photo'&&id!=='histphoto')return;const key=id==='photo'?'photo':'histPhoto';const file=e.target.files?.[0];if(!file)return;const target=S,url=URL.createObjectURL(file),img=new Image();
  img.onload=()=>{const W=key==='photo'?300:360,H=key==='photo'?400:480,c=document.createElement('canvas');c.width=W;c.height=H;const k=Math.max(W/img.width,H/img.height),x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,H);x.drawImage(img,(W-img.width*k)/2,(H-img.height*k)/2,img.width*k,img.height*k);URL.revokeObjectURL(url);if(key==='histPhoto')revelar(x,W,H);target[key]=c.toDataURL('image/jpeg',.82);save();toast('Foto adicionada')};
  img.onerror=()=>{URL.revokeObjectURL(url);toast('Não consegui abrir essa imagem. Tente uma foto JPG ou PNG.')};img.src=url});
+/* ---- o que cada perícia faz ---- */
+const SKINFO={
+'Luta':['Bater, agarrar e se defender no corpo a corpo.','É o teste de ataque: dado do atributo + Luta contra a CA do alvo. Use Físico em golpes de força e Técnica em golpes de precisão.'],
+'Vigor':['Aguentar pancada e resistir no corpo.','Bloquear golpes, resistir a condições de armas, veneno e doença, e continuar de pé quando chegar a 0 PV.'],
+'Atletismo':['Força e movimento do corpo.','Correr, perseguir, pular, escalar, nadar, levantar peso, empurrar e arrombar portas.'],
+'Aparência':['O impacto do seu físico e do seu visual.','Causar boa primeira impressão, chamar atenção, se passar por modelo, entrar onde só entra quem é bonito ou imponente.'],
+'Ofício':['Trabalho com as mãos.','Cozinhar, consertar moto, reformar a sede, tatuar ou fazer um bico para ganhar dinheiro.'],
+'Reflexos':['Reagir rápido.','Esquivar de golpes (bônus na CA), agir primeiro na iniciativa e escapar de perigos de repente.'],
+'Acrobacia':['Equilíbrio e agilidade.','Cair de pé, dar saltos e giros, lutar em lugares apertados ou altos e se soltar com agilidade.'],
+'Furtividade':['Não ser visto nem ouvido.','Se esconder, seguir alguém, entrar de fininho e atacar de surpresa.'],
+'Pontaria':['Acertar à distância.','Arremessar facas, pedras e objetos ou usar qualquer coisa que precise de mira.'],
+'Crime':['Os truques da rua.','Arrombar fechaduras, bater carteira, fazer ligação direta e saber como o submundo funciona.'],
+'Pilotagem':['Conduzir veículos.','Pilotar motos e carros em fuga, perseguição ou manobra perigosa.'],
+'Percepção':['Notar o que está em volta.','Ver armadilhas e inimigos escondidos, ouvir conversas e observar os detalhes de uma luta.'],
+'Intuição':['Ler as pessoas e pressentir.','Perceber mentiras, más intenções, o humor de alguém ou que algo está errado.'],
+'Tática':['Pensar a luta e o grupo.','Entender o padrão de um adversário, achar uma fraqueza e planejar um ataque da gangue.'],
+'Medicina':['Cuidar de ferimentos.','Primeiros socorros, tratar membro ferido, estancar sangramento e saber onde o corpo é fraco.'],
+'Tecnologia':['Aparelhos e informação.','Celulares, câmeras, computadores, rastrear alguém na internet e mexer em sistemas.'],
+'Disciplina':['Força de vontade.','Manter a calma, resistir a medo e provocação, treinar pesado e não perder o controle.'],
+'Intimidação':['Meter medo.','Ameaçar, encarar, fazer um grupo recuar ou arrancar informação na pressão.'],
+'Liderança':['Comandar pessoas.','Dar ordens na luta, levantar o moral dos aliados, recrutar e manter a gangue unida.'],
+'Persuasão':['Convencer com sinceridade.','Negociar, pedir favores, fazer acordos e acalmar uma briga.'],
+'Enganação':['Mentir e disfarçar.','Blefar, fingir ser outra pessoa, fintar e esconder o que você sente.']};
+const skClose=()=>{const b=$('skbox');if(!b)return;const o=b.o;b.remove();o?.isConnected&&o.focus({preventScroll:true})};
+G.skinfo=(d,t)=>{skClose();const n=d.v,[curto,longo]=SKINFO[n]||['',''],both=Object.keys(PLpc.SK).filter(a=>PLpc.SK[a].includes(n)),atr=d.atr;
+ const b=document.createElement('div');b.id='skbox';b.o=t;b.innerHTML=`<div class="skcard" role="dialog" aria-modal="true" aria-label="${n}"><div class="ribbon">${n} <span>${both.join(' ou ')}</span></div><p><b>${curto}</b></p><p>${longo}</p><div class="row">${[atr,...both.filter(a=>a!==atr)].map((a,i)=>`<button class="${i?'':'red'}" data-a="sk" data-v="${n}" data-atr="${a}">Rolar com ${a}</button>`).join('')}<button data-a="skclose">Fechar</button></div></div>`;
+ document.body.appendChild(b);b.addEventListener('click',e=>{if(e.target===b)skClose()});b.querySelector('[data-a=skclose]').focus({preventScroll:true})};
+G.skclose=skClose;
+addEventListener('hashchange',skClose);
+document.addEventListener('keydown',e=>{if(e.key==='Escape')skClose()});
+document.addEventListener('click',e=>{if(e.target.closest('#skbox [data-a=sk]'))skClose()});
 /* ---- online (Firebase Realtime Database) ---- */
 const DB=window.PL_DB||'https://punhos-de-linhagem-default-rtdb.firebaseio.com';
 const ONLINE=!!window.PL_DB||location.hostname.endsWith('github.io');
