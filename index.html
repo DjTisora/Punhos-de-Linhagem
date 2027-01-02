@@ -251,6 +251,15 @@ button[data-sure],button.btn[data-sure],.bartop button.btn[data-sure],button[dat
 #skbox p{margin:10px 0;line-height:1.4}
 #skbox .row{gap:8px;flex-wrap:wrap}
 button.skn{text-decoration:underline dotted;text-underline-offset:3px}
+
+.conds{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin:10px 0 14px}
+.cond{display:flex;align-items:center;gap:8px;border:2px solid var(--ink);padding:4px 6px}
+.cond.on{border-color:#a3151c;background:#a3151c22}
+.cond .ck{flex:none;width:32px;height:32px;padding:0;display:grid;place-items:center;font-size:18px}
+.cond.on .ck{background:#a3151c;color:#fff;border-color:#a3151c}
+button.cn{all:unset;cursor:pointer;font-weight:700;text-decoration:underline dotted;text-underline-offset:3px;padding:4px 0}
+button.cn:focus-visible{outline:2px solid #c9a227}
+.condbar{position:relative;z-index:7;max-width:700px;margin:10px auto;box-sizing:border-box;background:var(--paper);color:var(--ink);border:3px solid #a3151c;padding:10px 12px;display:grid;gap:4px}
 </style>
 </head>
 <body>
@@ -308,6 +317,18 @@ const PLpc=(()=>{const ACT={};let C;
 const FAM={'Nenhuma':'Cria das ruas: Calejado (+1 PV por nível); Autodidata (+1 PT); Casca grossa (1x por luta, ao cair a 0 PV, fica com 1 PV).','Park':'Talento avassalador (+8 no Potencial, com vantagem); Instintos sobre-humanos (nunca Desprevenido, metade do bônus de Mente na CA, arredondada para cima); Sangue copiador.','Yamazaki':'Ossos negros (RD = Físico; desarmado +1 Categoria contra bloqueio); Olhos do dragão (Instinto 1, −2 F para ativar); Instinto predador (+1 passo contra alvo abaixo de metade dos PV).','Seong':'Chutes +1 Categoria; +1 passo em Acrobacia; chute extra após giratório por 3 F.','Kim':'+2 PV por nível; Presença esmagadora (2 F); 1 Momento de Convicção a menos.','Choi':'+3 m e +2 Iniciativa; Estrategista (Mente + Tática DT 13); Primeiro golpe +1D.','Goo':'Armas improvisadas +1 Categoria; rerrola ataque por 2 F; Ritmo imprevisível.','Jin':'+2 no dano desarmado; +1 passo para agarrar; arremesso de 6 m.','Kure':'Remoção sem dano; +1 passo em Furtividade e +1D contra Desprevenidos; Caçada.','Wu':'Guihun sem dano e sem fúria; +3 PV no nível 1 e a cada 4; +2 PT com a Arte Wu.','Mikazuchi':'Deslocamento dobra correndo; +3 Iniciativa; Autossugestão (2 F); Sangue do trovão.'};
 const SING=[[1,'Nenhuma','Sem singularidade.'],[61,'Olho do Punho','+3 CA contra o 1º ataque da rodada; lê atributos e estilo; contra-ataque por 2 F.'],[68,'Deus do Esforço','+1 PT por nível; +2 por ataque falho (até +6); técnicas sem F pagando o dobro em PV.'],[75,'Imersão','4 F: 3 rodadas com +1 passo em Mente e Técnica, 1 reação extra, acerto recupera 2 F.'],[81,'Síndrome do Super-Homem','Físico +1 passo (limite d20); RD 3; golpes de Físico +2 Categorias.'],[87,'Verdadeiro Prodígio','Técnicas custam 1 PT a menos; +1 ataque/CA a cada 2 rodadas (máx. +4); 1 Básico de outro estilo por cena.'],[92,'Corpo Supremo','+5 PV por nível; RD = Físico; regenera metade do bônus de Físico; imune a Sangrando.'],[96,'Corpo Perfeito','2 passos nos níveis de atributo; +6 passos de perícia na criação; limite d20.'],[99,'Clone do Tigre','Fera interior (5 F); Mordida do Tigre (+2 Categorias); recusa da morte.'],[100,'Clone do Conector','3 Básicos grátis; +1 passo em dois atributos; Sucessor (3 rodadas).']];
 const ATR=['Físico','Técnica','Mente','Espírito'];
+/* condições: [efeito, o que é, o que a ficha faz sozinha] */
+const CONDS={
+'Abalado':['−1 passo em todos os testes.','Você levou um golpe que tirou o foco: tontura, medo ou dor forte.','Nas rolagens de teste, o dado do atributo cai 1 passo.'],
+'Agarrado':['Não se move; CA −2; sai vencendo teste oposto de Atletismo (ação Padrão).','Alguém está te segurando: gravata, clinche ou pegada na roupa.','CA, Esquiva e Bloqueio caem 2 e o deslocamento vira 0.'],
+'Atordoado':['Perde a ação Padrão e a Reação.','A pancada apagou você por um instante: o corpo não responde.','O Contra-ataque fica bloqueado.'],
+'Caído':['CA −2; levantar gasta o Movimento.','Você está no chão.','CA, Esquiva e Bloqueio caem 2.'],
+'Desprevenido':['Não pode reagir.','Você não viu o golpe vindo ou sua guarda quebrou.','Esquiva e Bloqueio deixam de somar bônus e o Contra-ataque fica bloqueado.'],
+'Lento':['Metade do deslocamento.','Pernas pesadas ou feridas, cansaço extremo.','O deslocamento cai pela metade.'],
+'Sangrando':['1d6 de dano no início do turno até ser tratado.','Um corte ou ferimento aberto.','Aparece um botão para rolar o 1d6 e descontar do PV.'],
+'Sem Ar':['Técnicas custam +2 F.','Você não consegue respirar direito.','Ao usar uma técnica, a ficha cobra 2 F a mais.'],
+'Membro ferido':['−1 passo em ataques ou movimentos com o membro ferido.','Um braço ou uma perna foi machucado.','Nas rolagens de ataque, o dado do atributo cai 1 passo. Use quando o golpe usa o membro ferido.']};
+const condOn=s=>{const o={...(s.cnd||{})};if((+s.grd||0)>=3)o.Desprevenido=true;return o};
 const SK={'Físico':['Luta','Vigor','Atletismo','Aparência','Ofício'],'Técnica':['Luta','Reflexos','Acrobacia','Furtividade','Pontaria','Crime','Pilotagem'],'Mente':['Percepção','Intuição','Tática','Medicina','Tecnologia'],'Espírito':['Disciplina','Intimidação','Liderança','Persuasão','Enganação']};
 const DOM={'Força':{c:'--d-forca',u:['Dano +1 Categoria','Dano +2 Categorias','+2 Categorias; bloqueio contra você reduz metade','+3 Categorias; bloqueio reduz metade','+3 Categorias; bloqueio não reduz']},'Velocidade':{c:'--d-vel',u:['+3 m','+6 m','+6 m; +1 CA ao esquivar e no ataque','+6 m; +2 CA ao esquivar e no ataque','+9 m; +2 CA e ataque; 1 ataque extra']},'Resistência':{c:'--d-res',u:['RD 2','RD 3','RD 2 + Vigor','RD 3 + Vigor','RD 3 + Vigor; imune a Atordoado']},'Técnica':{c:'--d-tec',u:['+1 no ataque','Crítico com 5+','Crítico com 4+','4+; anula 1 técnica por luta','4+; anula 1 técnica por rodada']},'Superação':{c:'--d-sup',u:['+1 nos testes','+2 nos testes','+2; reage ao que não viu','+2; reage a qualquer golpe','Reage a tudo; age a 0 PV']}};
 const STAGE=['Recém-desperto','Pouca experiência','Experiência média','Semi-dominado','Totalmente dominado'];
@@ -348,6 +369,9 @@ function calc(){
  c.atrU=ATR.reduce((s,a)=>s+ +S.atr[a],0)-4;c.atrM=3+Math.floor(L/4)*(sn==='Corpo Perfeito'?2:1)+(sn==='Clone do Conector'?2:0);
  c.buy=n=>clamp(Math.floor(+S.buy?.[n]||0),0,c.sk(n));c.nbuy=[...new Set(Object.values(SK).flat())].reduce((s,n)=>s+c.buy(n),0);c.skU=[...new Set(Object.values(SK).flat())].reduce((s,n)=>s+c.sk(n),0)-c.nbuy;
  c.skM=8+(L>=3?2*Math.floor((Math.min(L,19)-1)/2):0)+(c.pot>=20?3:c.pot>=15?2:c.pot>=6?1:0)+(sn==='Corpo Perfeito'?6:0)+(+S.bsk||0);
+ const on=condOn(S),menos=(on.Agarrado?2:0)+(on['Caído']?2:0);c.on=on;
+ if(on.Desprevenido){c.esq=c.ca;c.blo=c.ca}
+ c.ca-=menos;c.esq-=menos;c.blo-=menos;if(on.Lento)c.mv=c.mv/2;if(on.Agarrado)c.mv=0;
  c.doms=doms;c.L=L;return c}
 const nStyles=e=>e===''||e==null?1:+e<=2?0:+e>=19?2:1;
 const extra=s=>(Array.isArray(s.ext)?s.ext:[]).map(k=>{const [st,n]=String(k).split('|');return TEC[st]?.find(t=>t.n===n)}).filter(Boolean);
@@ -402,7 +426,7 @@ const CPACT={
   if(cpFree(C)&&next<2)return toast('O Intermediário vem da família e não sai.');
   k.d=next;save()},
  cpx:d=>{const k=S.copy??={};k.x=clamp((+k.x||0)+ +d.d,0,3);save()},
- cptry:()=>{const k=S.copy??={},dt=cpDT(C),r=test('Cópia (DT '+dt+')',[DICE[C.die('Técnica')],DICE[C.sk('Percepção')]]);toast(r.total>=dt?`Passou: ${r.total} contra DT ${dt}. Pode memorizar.`:`Falhou: ${r.total} contra DT ${dt}.`);render()},
+ cptry:()=>{const k=S.copy??={},dt=cpDT(C),r=test('Cópia (DT '+dt+')',td('Técnica','Percepção'));toast(r.total>=dt?`Passou: ${r.total} contra DT ${dt}. Pode memorizar.`:`Falhou: ${r.total} contra DT ${dt}.`);render()},
  cpmem:()=>{const k=S.copy??={},st=$('f-copy.st').value,tn=$('f-copy.tn').value,l=+$('f-copy.l').value,whole=cpDeg(C)===4&&k.whole==='Sim';k.slots??=[];
   if(k.slots.some(s=>s.st===st&&(whole?s.whole:s.tn===tn&&!s.whole&&(+s.l||1)===l)))return toast('Isso já está na memória.');
   if(k.slots.length>=cpSlots(C))return toast('Sem slots livres. Esqueça uma técnica primeiro.');
@@ -433,7 +457,7 @@ ${S.gu?.r==='morto'?'<p class="warn"><b>Este lutador morreu no Kodoku.</b></p>':
 <div class="ribbon">Combate</div>
 <div class="boxes">${box('CA base',c.ca)}${box('Esquivando',c.esq)}${box('Bloqueando',c.blo)}${box('Reduz no bloqueio',c.b['Físico'])}${box('RD',c.rd)}${box('Dado de dano',c.dmg)}${box('Dano Físico','+'+c.b['Físico'])}${box('Dano Técnica','+'+c.b['Técnica'])}${box('Deslocamento',c.mv+' m')}${box('DT Físico',7+c.b['Físico']+Math.floor(c.L/4))}${box('DT Técnica',7+c.b['Técnica']+Math.floor(c.L/4))}${box('Ataques / reações',(c.L>=10?2:1)+' / '+(c.L>=15?2:1))}</div>
 <div class="row noprint"><button class="red" data-a="atk" data-v="Físico">Atacar com Físico</button><button class="red" data-a="atk" data-v="Técnica">Atacar com Técnica</button><button data-a="dano" data-v="Físico">Dano Físico</button><button data-a="dano" data-v="Técnica">Dano Técnica</button><button data-a="ini">Iniciativa</button><button data-a="resp">Respirar</button><button data-a="rest">Descansar</button></div>
-<label>Condições e anotações<textarea id="f-notes" data-k="notes" rows="4">${esc(S.notes)}</textarea></label></section>`}
+${condBox()}<label>Anotações<textarea id="f-notes" data-k="notes" rows="4">${esc(S.notes)}</textarea></label></section>`}
 function styleFields(gm){const e=S.e1??'',n=nStyles(e),all=Object.keys(TEC).filter(x=>gm||x!=='Sem Forma'||S.style===x);
  const main=n===0&&!gm?['Nenhum',...(S.style!=='Nenhum'?[S.style]:[])]:[...(gm||S.style==='Nenhum'?['Nenhum']:[]),...all,'Cópia'];
  const learned=extra(S),held=s=>!gm&&(TEC[s]||[]).some(t=>+S.tec[t.n]>0&&!learned.includes(t));
@@ -452,6 +476,8 @@ function histPhotoBox(){const p=S.histPhoto;return `<figure class="polaroid"><im
 function histBlock(){if(window.PRINT)return'';const gmv=location.hash.startsWith('#membro');return `<div class="lorebar noprint">${gmv?`<span>${S.histShare?'O jogador deixou a história visível para o grupo.':'História escondida dos outros jogadores.'}</span>`:`<button type="button" data-a="histshare" aria-pressed="${!!S.histShare}">${S.histShare?'👁 Outros jogadores podem ler sua história':'🔒 Só você e o mestre leem sua história'}</button><span>Toque para ${S.histShare?'esconder':'liberar para o grupo'}.</span>`}</div><section class="caderno noprint" aria-label="História do personagem">${histPhotoBox()}<div class="corte"><div class="rasga"><div class="folha"><textarea id="f-histT" class="titulo" data-k="histT" rows="1" maxlength="80" aria-label="Título do diário" placeholder="Diário do lutador">${esc(S.histT||'')}</textarea><textarea id="f-histS" class="dono" data-k="histS" rows="1" maxlength="160" aria-label="Subtítulo do diário" placeholder="A história de ${esc(S.name)||'um lutador sem nome'}">${esc(S.histS||'')}</textarea><textarea id="f-hist" data-k="hist" rows="30" maxlength="100000" aria-label="História do personagem" placeholder="Onde nasceu, quem te ensinou a lutar, por que entrou nessa vida…">${esc(S.hist||'')}</textarea></div></div></div></section>`}
 function guBlock(){const g=S.gu,gm=location.hash.startsWith('#membro');if(window.PRINT)return'';const dead=g?.r==='morto',tried=g&&g.lv===+S.lv;
  return `<div class="frame"><h3>Treino especial: o Kodoku do outro Niko</h3><p class="note">O Kodoku: trancado numa câmara com outros discípulos, só sai quem sobrevive. <b class="warn">Você pode morrer.</b> Exige Mente d10. Três provas: passou nas três, desperta a Sem Forma; falhou em uma, sobrevive sem despertar; falhou em duas, morre.</p>${g?`<p class="note">${esc(g.t)}</p><p class="${dead?'warn':'note'}"><b>${dead?'Morto no Kodoku.':g.r==='desperto'?'Sem Forma despertada.':'Sobreviveu.'}</b></p>`:''}<div class="row noprint">${S.style==='Cópia'?'<span class="note">Quem usa a Cópia não aprende outro estilo.</span>':dead?(gm?'<button data-a="revive">Reviver (mestre)</button>':''):S.style==='Sem Forma'?'':tried?'<span class="note">Só uma tentativa por nível.</span>':'<button class="red" data-a="gu">Entrar no Kodoku</button>'}</div></div>`}
+function condBox(){if(window.PRINT)return'';const on=C.on;return `<div class="ribbon">Condições <span>marque a que você tem · toque no nome para ler</span></div><div class="conds">${Object.entries(CONDS).map(([n,[ef]])=>{const auto=n==='Desprevenido'&&(+S.grd||0)>=3;return `<div class="cond${on[n]?' on':''}"><button type="button" class="ck" data-a="cnd" data-v="${n}" aria-pressed="${!!on[n]}" aria-label="Estou ${n}"${auto?' disabled title="Guarda quebrada"':''}>${on[n]?'✔':''}</button><button type="button" class="cn" data-a="condinfo" data-v="${n}" aria-haspopup="dialog">${n}</button></div>`}).join('')}</div>`}
+function condBanner(){if(window.PRINT)return'';const l=Object.keys(CONDS).filter(n=>C.on[n]);return l.length?`<div class="condbar" role="status"><b>Você está:</b>${l.map(n=>`<div><button type="button" class="cn" data-a="condinfo" data-v="${n}">${n}</button> ${CONDS[n][0]}</div>`).join('')}${C.on.Sangrando?'<button type="button" data-a="sang">Rolar sangramento (1d6)</button>':''}</div>`:''}
 function page2(){if(S.style==='Cópia')return copyPage();const c=C,list=window.PRINT?null:tecList(S);
  const rows=window.PRINT?Array(16).fill('<tr><td class="n"></td><td></td><td></td><td></td></tr>').join(''):(list||[]).map((t,i)=>{const l=+S.tec[t.n]||0,ex=l===3&&t.m?t.m[1]:l===2&&t.a?t.a[1]:0;
   const lv=t.u?[[1,'U']]:[[1,'B'],...(t.a?[[2,'A']]:[]),...(t.m?[[3,'M']]:[])];
@@ -462,7 +488,7 @@ function page2(){if(S.style==='Cópia')return copyPage();const c=C,list=window.P
 ${learnBlock()}
 ${guBlock()}
 <div class="ribbon">Técnicas <span>B básico · A avançado · M mestre · U único</span></div>
-<div class="scroll"><table><thead><tr><th>Técnica</th><th>Nível</th><th>F</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>${S.style==='Cópia'&&!window.PRINT?'<p class="note">A Cópia memoriza técnicas: anote-as em "Condições e anotações" e registre os degraus em "Outros gastos".</p>':''}</section>`}
+<div class="scroll"><table><thead><tr><th>Técnica</th><th>Nível</th><th>F</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>${S.style==='Cópia'&&!window.PRINT?'<p class="note">A Cópia memoriza técnicas: anote-as em "Anotações" e registre os degraus em "Outros gastos".</p>':''}</section>`}
 function page3(){const c=C,need=c.pot>=20?5:c.pot>=18?4:c.pot>=11?3:2,mom=[6,5,4,3,2][c.pot>=18?4:c.pot>=15?3:c.pot>=11?2:c.pot>=6?1:0]-(S.fam==='Kim'?1:0);
  const n=NAT[S.nat],nc=window.PRINT?4:!n||n[2]||S.est==='Nenhum'||S.est==='Fragmento'?0:(S.est==='Desperto'?1:2)+(c.pot>=20?2:c.pot>=15?1:0);
  return `<section class="sheet">${mast('Domínios e Caminho','Marcas',v((+S.marks||0)+' / '+need))}
@@ -495,40 +521,45 @@ Object.assign(ACT,{
  pct:d=>{const x=S.dom[d.v];x.p=+x.p===+d.n?+d.n-5:+d.n;save()}
 });
 
+/* dados de um teste já com os passos perdidos por condição */
+const td=(a,n,ataque)=>{let i=C.die(a),j=C.sk(n),p=(C.on.Abalado?1:0)+(ataque&&C.on['Membro ferido']?1:0);while(p-->0){if(i>0)i--;else if(j>0)j--}return[DICE[i],DICE[j]]};
+const semAr=()=>C.on['Sem Ar']?2:0;
 const spend=(k,max,n)=>{const have=max-(+S[k]||0);if(have<n){toast('Fôlego insuficiente');return false}S[k]=(+S[k]||0)+n;return true};
 Object.assign(ACT,{
  pv:d=>{S.pvL=clamp((+S.pvL||0)-+d.d,0,C.pv);save()},fo:d=>{S.fL=clamp((+S.fL||0)-+d.d,0,C.fo);save()},
  rest1:()=>{S.e1=rnd(20);S.eDone=null;styleSync();save();const n=nStyles(S.e1);toast('d20 '+S.e1+': '+['sem estilo','1 estilo','2 estilos'][n])},
  gu:(d,t)=>twice(t,()=>{const prova=[['Sobreviver à câmara','Físico','Vigor',9],['Aprender com quem tenta te matar','Mente','Percepção',10],['Ser o último de pé','Espírito','Disciplina',11]];
   if(+S.atr['Mente']<3)return toast('O ritual exige Mente d10.');if(S.gu&&S.gu.lv===+S.lv)return toast('Só uma tentativa por nível.');
-  const res=prova.map(([n,a,sk,dt])=>{const r=test(n+' (DT '+dt+')',[DICE[C.die(a)],DICE[C.sk(sk)]]);return{n,dt,v:r.total,ok:r.total>=dt}}),fail=res.filter(x=>!x.ok).length;
+  const res=prova.map(([n,a,sk,dt])=>{const r=test(n+' (DT '+dt+')',td(a,sk));return{n,dt,v:r.total,ok:r.total>=dt}}),fail=res.filter(x=>!x.ok).length;
   S.gu={lv:+S.lv,r:fail===0?'desperto':fail===1?'vivo':'morto',t:res.map(x=>x.n+': '+x.v+' vs '+x.dt+(x.ok?' ✓':' ✗')).join(' · ')};
   if(fail===0)S.style='Sem Forma';if(fail>=2){S.pvL=9999}addLog(WHO+' no Kodoku: '+S.gu.r);save();toast(fail===0?'Sem Forma despertada!':fail===1?'Sobreviveu, mas não despertou.':'Morreu no Kodoku.')}),
  learn:(d,t)=>twice(t,()=>{const o=trainOpts(S);if(S.style==='Cópia'||S.gu?.r==='morto'||!o.a)return;if(S.tl&&S.tl.lv===+S.lv)return toast('Só um treino por nível.');
-  const got=[o.a,o.b].filter(Boolean),ok=test('Aprender '+o.st+' (DT 13)',[DICE[C.die('Mente')],DICE[C.sk('Disciplina')]]).total>=13;
+  const got=[o.a,o.b].filter(Boolean),ok=test('Aprender '+o.st+' (DT 13)',td('Mente','Disciplina')).total>=13;
   if(ok){S.ext=[...(S.ext||[]),...got.map(n=>o.st+'|'+n)];got.forEach(n=>S.tec[n]=1)}S.tl={lv:+S.lv,t:(ok?'Aprendeu ':'Não aprendeu ')+got.join(' e ')+' ('+o.st+').'};save();toast(S.tl.t)}),
  revive:(d,t)=>twice(t,()=>{S.gu={lv:0,r:'vivo',t:'Revivido pelo mestre.'};S.pvL=0;save()}),
  rpot:()=>{S.p1=rnd(20);S.p2=rnd(20);save()},rsing:()=>{S.s1=rnd(100);S.s2=rnd(100);S.sforce='';S.reroll=false;save()},
- atk:d=>test('Ataque ('+d.v+')',[DICE[C.die(d.v)],DICE[C.sk('Luta')]],C.datk),
+ atk:d=>test('Ataque ('+d.v+')',td(d.v,'Luta',true),C.datk),
  dano:d=>test('Dano ('+d.v+')',[C.dmg],C.b[d.v]),
- ini:()=>test('Iniciativa',[DICE[C.die('Técnica')],DICE[C.sk('Reflexos')]],C.ini),
- sk:d=>test(d.v,[DICE[C.die(d.atr)],DICE[C.sk(d.v)]]),
+ ini:()=>test('Iniciativa',td('Técnica','Reflexos'),C.ini),
+ sk:d=>test(d.v,td(d.atr,d.v,d.v==='Luta')),
  resp:()=>{S.fL=Math.max(0,(+S.fL||0)-2*C.b['Espírito']);save();toast('Respirou: +'+2*C.b['Espírito']+' F')},
+ cnd:d=>{S.cnd={...(S.cnd||{})};if(S.cnd[d.v])delete S.cnd[d.v];else S.cnd[d.v]=true;save()},
+ sang:()=>{const r=rnd(6);S.pvL=Math.min(C.pv,(+S.pvL||0)+r);addLog(WHO+' sangrando: −'+r+' PV');save();toast('Sangrando: −'+r+' PV')},
  blk:()=>{const g=+S.grd||0;S.grd=g>=3?0:g+1;save();if(S.grd===3)toast('Guarda quebrada: Desprevenido')},
  grd0:()=>{S.grd=0;save()},
- contra:()=>{if(spend('fL',C.fo,2)){save();const a=C.b['Técnica']>C.b['Físico']?'Técnica':'Físico';test('Contra-ataque ('+a+')',[DICE[C.die(a)],DICE[C.sk('Luta')]],C.datk)}},
+ contra:()=>{if(C.on.Atordoado||C.on.Desprevenido)return toast('Sem reação: você está '+(C.on.Atordoado?'Atordoado':'Desprevenido')+'.');if(spend('fL',C.fo,2)){save();const a=C.b['Técnica']>C.b['Físico']?'Técnica':'Físico';test('Contra-ataque ('+a+')',td(a,'Luta',true),C.datk)}},
  rest:()=>{S.fL=0;S.pvL=0;S.grd=0;save();toast('PV e Fôlego recuperados')},
  lvl:d=>{S.tec[tecList(S)[d.i].n]=+d.v;save()},
  free:d=>{const n=tecList(S)[d.i].n;if(!S.free[n]&&Object.values(S.free).filter(Boolean).length>=3)return toast('São só 3 Básicos grátis');S.free[n]=!S.free[n];save()},
- use:d=>{const t=tecList(S)[d.i],l=+S.tec[t.n],ex=l===3&&t.m?t.m[1]:l===2&&t.a?t.a[1]:0;if(spend('fL',C.fo,t.f+ex)){save();toast(t.n+': −'+(t.f+ex)+' F')}},
- uuse:d=>{if(spend('fL',C.fo,+d.v)){save();toast('Técnica Única: −'+d.v+' F')}},
+ use:d=>{const t=tecList(S)[d.i],l=+S.tec[t.n],ex=l===3&&t.m?t.m[1]:l===2&&t.a?t.a[1]:0;if(spend('fL',C.fo,t.f+ex+semAr())){save();toast(t.n+': −'+(t.f+ex+semAr())+' F')}},
+ uuse:d=>{if(spend('fL',C.fo,+d.v+semAr())){save();toast('Técnica Única: −'+(+d.v+semAr())+' F')}},
  don:d=>{const x=S.dom[d.v];if(x.on==='Sim'){x.on=''}else{if(!spend('fL',C.fo,[6,5,5,4,3][sg(+x.p||0)]))return;x.on='Sim'}save()},
  dkeep:d=>{const x=S.dom[d.v];if(spend('fL',C.fo,[4,3,3,2,1][sg(+x.p||0)]))save();else{x.on='';save()}}
 });
 
 Object.assign(ACT,CPACT);
-const html=()=>{C=calc();const pv=clamp(C.pv-(+S.pvL||0),0,C.pv),fo=clamp(C.fo-(+S.fL||0),0,C.fo);return page1(pv,fo)+page2()+page3()+histBlock()};
-return{blank,calc,html,act:ACT,fam:FAM,sing:SING.map(x=>x[1]),ATR,SK}})();
+const html=()=>{C=calc();const pv=clamp(C.pv-(+S.pvL||0),0,C.pv),fo=clamp(C.fo-(+S.fL||0),0,C.fo);return condBanner()+page1(pv,fo)+page2()+page3()+histBlock()};
+return{blank,calc,html,act:ACT,fam:FAM,sing:SING.map(x=>x[1]),ATR,SK,CONDS,condOn}})();
 const PLnpc=(()=>{const ACT={};
 const TYPES={'Capanga':{m:.5,p:0,f:0,a:1,n:1},'Lutador':{m:1,p:0,f:0,a:1,n:3},'Elite':{m:1.5,p:1,f:5,a:1,n:4},'Chefe':{m:2.5,p:1,f:10,a:2,n:6}};
 const PROF={'Equilibrado':[1,1,0,0],'Força bruta':[2,0,0,0],'Velocista':[0,2,0,0],'Estrategista':[0,1,2,0],'Obstinado':[1,0,0,2]};
@@ -635,6 +666,7 @@ function clean(o){const b=PLpc.blank(),s=Object.assign(b,o||{});
  s.ext=Array.isArray(s.ext)?s.ext.filter(k=>{const [a,n]=String(k).split('|');return Object.hasOwn(TEC,a)&&TEC[a].some(t=>t.n===n)}):[];for(const k of ['trS','trK','trA','trB'])s[k]=String(s[k]??'');if(s.tl&&typeof s.tl==='object'){s.tl.lv=+s.tl.lv||0;s.tl.t=String(s.tl.t??'')}else delete s.tl;
  if(!SINGS.includes(s.sforce))s.sforce='';
  s.photo=/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(s.photo)?s.photo:'';s.histShare=s.histShare===true;s.histPhoto=/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(s.histPhoto)?s.histPhoto:'';
+ s.cnd=Object.fromEntries(Object.keys(PLpc.CONDS).filter(n=>s.cnd&&s.cnd[n]===true).map(n=>[n,true]));
  for(const k of ['name','player','gang','conv','nat','est','notes','hist','histT','histS'])s[k]=String(s[k]??'');
  for(const k of ['lv','pvL','fL','cat','pt','bsk','oth','cpv','cf','marks','mom','luta','grd'])s[k]=num(s[k]);s.lv=clamp(s.lv,1,20);
  for(const k of ['p1','p2','s1','s2'])s[k]=s[k]===''?'':num(s[k]);
@@ -683,7 +715,7 @@ function initBlock(k){const rows=order(k).map(({e,i})=>{const w=who(k,e),on=k.tu
  <div class="row"><input id="extra" class="grow" placeholder="Nome extra (NPC, armadilha…)" aria-label="Nome extra"><button data-a="iadd">Adicionar</button></div></section>`}
 function party(k){const cards=k.party.map(ch=>{const c=stats(ch),pv=clamp(c.pv-ch.pvL,0,c.pv),fo=clamp(c.fo-ch.fL,0,c.fo),doms=Object.keys(ch.dom).filter(n=>ch.dom[n]?.on==='Sim');
  const hp=(n,cur,max,a,cls)=>`<div><div class="row" style="justify-content:space-between"><b class="cap">${n} ${cur}/${max}</b><span class="row">${[-5,-1,1,5].map(d=>`<button id="${a}-${ch.id}${d}" data-a="${a}" data-id="${ch.id}" data-d="${d}">${d>0?'+':'−'}${Math.abs(d)}</button>`).join('')}</span></div><div class="track ${cls}"><i style="width:${max?cur/max*100:0}%"></i></div></div>`;
- return `<article class="frame"><div class="ribbon">${esc(ch.name)||'Sem nome'}<span>${esc(ch.player)}</span></div>${thumb(ch)}<p class="note">Nível ${c.L} · ${esc(ch.style)}${ch.style2?' + '+esc(ch.style2):''}${ch.gu?.r==='morto'?' · † morto':''}${ch.fam!=='Nenhuma'?' · '+esc(ch.fam):''}${c.sn!=='Nenhuma'?' · '+c.sn:''}</p>${hp('PV',pv,c.pv,'ppv','pv')}${hp('Fôlego',fo,c.fo,'pfo','f')}<p class="note">Guarda ${3-clamp(+ch.grd||0,0,3)}/3${(+ch.grd||0)>=3?' · quebrada':''}</p><div class="boxes">${[['CA',c.ca],['Esquiva',c.esq],['Bloqueio',c.blo],['RD',c.rd],['Dano',c.dmg],['Percepção',DICE[c.per]]].map(([l,x])=>box(l,x)).join('')}</div>${doms.length?`<p class="note">Domínios ativos: ${doms.map(esc).join(', ')}</p>`:''}${c.atrU>c.atrM||c.skU>c.skM||c.ptF<0?'<p class="warn">Ficha acima do limite de passos ou de PT.</p>':''}<div class="row">${link(`membro-${k.id}-${ch.id}`,'Abrir ficha')}<button data-a="prm" data-id="${ch.id}">Remover</button></div></article>`}).join('');
+ return `<article class="frame"><div class="ribbon">${esc(ch.name)||'Sem nome'}<span>${esc(ch.player)}</span></div>${thumb(ch)}<p class="note">Nível ${c.L} · ${esc(ch.style)}${ch.style2?' + '+esc(ch.style2):''}${ch.gu?.r==='morto'?' · † morto':''}${ch.fam!=='Nenhuma'?' · '+esc(ch.fam):''}${c.sn!=='Nenhuma'?' · '+c.sn:''}</p>${hp('PV',pv,c.pv,'ppv','pv')}${hp('Fôlego',fo,c.fo,'pfo','f')}<p class="note">Guarda ${3-clamp(+ch.grd||0,0,3)}/3${(+ch.grd||0)>=3?' · quebrada':''}${Object.keys(c.on||{}).length?' · '+Object.keys(c.on).join(', '):''}</p><div class="boxes">${[['CA',c.ca],['Esquiva',c.esq],['Bloqueio',c.blo],['RD',c.rd],['Dano',c.dmg],['Percepção',DICE[c.per]]].map(([l,x])=>box(l,x)).join('')}</div>${doms.length?`<p class="note">Domínios ativos: ${doms.map(esc).join(', ')}</p>`:''}${c.atrU>c.atrM||c.skU>c.skM||c.ptF<0?'<p class="warn">Ficha acima do limite de passos ou de PT.</p>':''}<div class="row">${link(`membro-${k.id}-${ch.id}`,'Abrir ficha')}<button data-a="prm" data-id="${ch.id}">Remover</button></div></article>`}).join('');
  return `<section class="sheet"><div class="ribbon">Jogadores</div><div class="cards">${cards||'<p class="note">Peça o código da ficha a cada jogador e cole abaixo.</p>'}</div><label>Código da ficha<textarea id="codein" rows="2" placeholder="PL1:..."></textarea></label><div class="row"><button class="red" data-a="padd">Adicionar ou atualizar</button></div></section>`}
 function campPage(k){S=k;WHO='';CUR={act:PLnpc.act};
  return `<div class="bartop noprint">${link('campanhas','← Campanhas')}<button class="btn" data-a="delcamp">Excluir campanha</button></div>
@@ -803,9 +835,12 @@ G.skinfo=(d,t)=>{skClose();const n=d.v,[curto,longo]=SKINFO[n]||['',''],both=Obj
  const b=document.createElement('div');b.id='skbox';b.o=t;b.innerHTML=`<div class="skcard" role="dialog" aria-modal="true" aria-label="${n}"><div class="ribbon">${n} <span>${both.join(' ou ')}</span></div><p><b>${curto}</b></p><p>${longo}</p><div class="row">${[atr,...both.filter(a=>a!==atr)].map((a,i)=>`<button class="${i?'':'red'}" data-a="sk" data-v="${n}" data-atr="${a}">Rolar com ${a}</button>`).join('')}<button data-a="skclose">Fechar</button></div></div>`;
  document.body.appendChild(b);b.addEventListener('click',e=>{if(e.target===b)skClose()});b.querySelector('[data-a=skclose]').focus({preventScroll:true})};
 G.skclose=skClose;
+G.condinfo=(d,t)=>{skClose();const n=d.v,[ef,desc,auto]=PLpc.CONDS[n]||['','',''],ch=t.closest('#app')&&S,on=ch&&PLpc.condOn(ch)[n],travada=n==='Desprevenido'&&(+ch?.grd||0)>=3;
+ const b=document.createElement('div');b.id='skbox';b.o=t;b.innerHTML=`<div class="skcard" role="dialog" aria-modal="true" aria-label="${n}"><div class="ribbon">${n} <span>condição</span></div><p>${desc}</p><p><b>Efeito:</b> ${ef}</p><p class="note"><b>Na ficha:</b> ${auto}${travada?' Está marcada porque sua guarda quebrou.':''}</p><div class="row">${travada?'':`<button class="red" data-a="cnd" data-v="${n}">${on?'Não estou mais':'Estou com essa condição'}</button>`}<button data-a="skclose">Fechar</button></div></div>`;
+ document.body.appendChild(b);b.addEventListener('click',e=>{if(e.target===b)skClose()});b.querySelector('[data-a=skclose]').focus({preventScroll:true})};
 addEventListener('hashchange',skClose);
 document.addEventListener('keydown',e=>{if(e.key==='Escape')skClose()});
-document.addEventListener('click',e=>{if(e.target.closest('#skbox [data-a=sk]'))skClose()});
+document.addEventListener('click',e=>{if(e.target.closest('#skbox [data-a=sk],#skbox [data-a=cnd]'))skClose()});
 /* ---- online (Firebase Realtime Database) ---- */
 const DB=window.PL_DB||'https://punhos-de-linhagem-default-rtdb.firebaseio.com';
 const ONLINE=!!window.PL_DB||location.hostname.endsWith('github.io');
